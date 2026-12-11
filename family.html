@@ -39,7 +39,7 @@ button{font-weight:650}
 <label for="card">الدفع بواسطة</label><select id="card" required><option value="" selected disabled>اختَر الكارت</option><option value="كارت أحمد">كارت أحمد</option><option value="كارت رنين">كارت رنين</option><option value="كارت آيات">كارت آيات</option><option value="نقداً فقط">نقداً فقط (بدون كارت)</option></select>
 <label>تاريخ الشراء</label><input id="spent" type="date">
 <button id="record">تسجيل المصروف مرة واحدة</button>
-<h2>مشتريات العائلة الجديدة</h2><div id="expenses"></div>
+<h2>آخر عملية مسجلة</h2><div id="expenses" aria-live="polite"></div>
 <button id="refresh" class="secondary">تحديث السجل والأرصدة</button>
 </section>
 <div id="notice" role="status" class="message"></div></main>
@@ -78,7 +78,7 @@ if(!b){const p=document.createElement('p');p.className='warning';p.textContent='
 $('record').disabled=false;const title=document.createElement('p');title.textContent='أرصدة الدورة '+b.active+' (تشمل المشتريات الجديدة هنا)';$('budgets').append(title);
 const active=b.months[b.active];for(const e of envs){let n=balanced(active,e[0]);for(const x of expenses)if(x.envelope_key===e[0]&&monthForDate(x.spent_on)===b.active&&!(b.syncIncludedIds||[]).includes(x.id))n-=x.amount_pence;const div=document.createElement('div');div.className='card';div.textContent=e[1]+' — '+money(n);$('budgets').append(div)}
 }
-$('expenses').replaceChildren();for(const x of expenses.slice(0,60)){const div=document.createElement('div');div.className='card';div.textContent=x.spent_on+' · '+x.note+' · '+money(x.amount_pence)+' · كاش '+money(x.cash_pence||0)+' / كارت '+money(x.card_pence??x.amount_pence)+' · '+(envs.find(e=>e[0]===x.envelope_key)?.[1]||x.envelope_key)+(x.card_label?' · '+x.card_label:'');$('expenses').append(div)}
+$('expenses').replaceChildren();const x=expenses[0];if(x){const div=document.createElement('div');div.className='card';div.textContent=x.spent_on+' · '+x.note+' · '+money(x.amount_pence)+' · كاش '+money(x.cash_pence||0)+' / كارت '+money(x.card_pence??x.amount_pence)+' · '+(envs.find(e=>e[0]===x.envelope_key)?.[1]||x.envelope_key)+(x.card_label?' · '+x.card_label:'');$('expenses').append(div)}else{$('expenses').textContent='لا توجد عمليات مسجلة بعد.'}
 }
 async function refresh(){
  const userResult=await client.auth.getUser();person=userResult.data.user;show('authBox',!person);show('accountBox',!!person);
@@ -123,7 +123,7 @@ $('record').onclick=()=>act($('record'),async()=>{
  const {error}=await client.from('family_expense_entries').insert({household_id:home.id,user_id:person.id,envelope_key,amount_pence:cash+cardPay,cash_pence:cash,card_pence:cardPay,spent_on:date,note:n,card_label:card});
  if(error)throw error;
  $('cashPay').value='0';$('cardPay').value='0';$('note').value='';$('card').value='';refreshPurchaseTotal();await refresh();
- note('تم حفظ المصروف في السحابة. ينتقل لدفتر أحمد عند فتحه ومزامنته، ولا يُسجَّل مرتين.');
+ note('تم تسجيل العملية بنجاح ✅');
 });
 $('refresh').onclick=()=>act($('refresh'),async()=>{await refresh();note('تم تحديث سجل العائلة')});
 (async()=>{try{if(!window.supabase?.createClient)throw Error('تعذّر تحميل مكتبة الاتصال. تأكد من الإنترنت');client=window.supabase.createClient(SUPA_URL,SUPA_PUBLIC_KEY);$('spent').value=today();refreshPurchaseTotal();await refresh()}catch(e){handle(e)}})();
