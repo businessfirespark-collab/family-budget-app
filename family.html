@@ -19,7 +19,7 @@ header,header h1,header small{color:#fff}
 header small{font-weight:400}
 button{font-weight:650}
 </style></head>
-<body><header><h1>🗂️ ميزانية العائلة المشتركة</h1><small>نسخة اختبارية مستقلة — النسخة الأساسية وسجلاتها لم تتغير</small></header><main>
+<body><header><h1>🗂️ ميزانية العائلة المشتركة</h1><small>نسخة اختبارية مستقلة — تحديث 13 · النسخة الأساسية وسجلاتها لم تتغير</small></header><main>
 <section class="warning"><strong>قبل البداية:</strong> هذه صفحة تجريبية منفصلة. لا تشارك كلمة المرور، ولا ترفع نسخة الميزانية إلا بعد الدخول بحسابك والتأكد أن العائلة تحت إدارتك. لا تُحذف أي بيانات من برنامج الأظرف الأصلي. <a href="./index.html">فتح البرنامج الأصلي</a>.</section>
 <section id="authBox"><h2>تسجيل الدخول</h2><label>البريد الإلكتروني</label><input id="email" type="email" autocomplete="email"><label>كلمة مرور خاصة بهذا البرنامج (8 أحرف على الأقل)</label><input id="password" type="password" autocomplete="new-password" minlength="8"><div class="row"><button id="login">دخول</button><button id="signup" class="secondary">إنشاء حساب</button></div><small>إذا أنشأت حساباً، قد تحتاج تأكيده من رسالة بريد إلكتروني. لا تستخدم كلمة مرور Supabase الإدارية.</small></section>
 <section id="accountBox" class="hidden"><div class="row"><strong id="signedAs"></strong><button id="logout" class="secondary">خروج</button></div><p>معرّف حسابك (لإضافتك إلى العائلة بعد التسجيل):</p><code id="userCode" class="key"></code><button id="copyId" class="secondary">نسخ المعرّف</button></section>
@@ -34,7 +34,7 @@ button{font-weight:650}
 <label>الظرف</label><select id="envelope"></select>
 <label>المبلغ بالجنيه</label><input id="sum" inputmode="decimal" placeholder="12.50">
 <label>المحل أو الملاحظة</label><input id="note" maxlength="500" placeholder="Tesco">
-<label for="card">الكارت المستخدم للدفع</label><select id="card" required><option value="" selected disabled>اختَر الكارت المستخدم بالدفع</option><option value="كارت أحمد">كارت أحمد</option><option value="كارت رنين">كارت رنين</option><option value="كارت آيات">كارت آيات</option></select>
+<label for="card">الدفع بواسطة</label><select id="card" required><option value="" selected disabled>اختَر الكارت</option><option value="كارت أحمد">كارت أحمد</option><option value="كارت رنين">كارت رنين</option><option value="كارت آيات">كارت آيات</option></select>
 <label>تاريخ الشراء</label><input id="spent" type="date">
 <button id="record">تسجيل المصروف مرة واحدة</button>
 <h2>مشتريات العائلة الجديدة</h2><div id="expenses"></div>
