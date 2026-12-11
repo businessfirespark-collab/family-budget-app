@@ -40,12 +40,12 @@ function reviewCycleAtOpening(){
  const key=data.active,m=data.months[key];if(!m||m.closed)return;
  const end=cycleEnd(key,m);if(today()<end||(m.remindAfter&&today()<m.remindAfter))return;
  const days=cycleDuration(key,m);
- if(confirm('دورة '+cycleName(key)+' وصلت إلى يومها '+days+' (موعد المراجعة '+end+').\\n\\nموافق = مراجعة الإغلاق الآن.\\nإلغاء = تمديد الدورة أو تذكيري لاحقاً.')){
-  $('closeMonth').scrollIntoView({behavior:'smooth',block:'center'});return;
+ if(confirm('دورة '+cycleName(key)+' وصلت إلى يومها '+days+' (موعد المراجعة '+end+').\n\nموافق = مراجعة الإغلاق الآن.\nإلغاء = تمديد الدورة أو تذكيري لاحقاً.')){
+  $$('closeMonth').scrollIntoView({behavior:'smooth',block:'center'});return;
  }
  const raw=prompt('كم يوم إضافي تريد تكمل قبل المراجعة الجاية؟ أدخل 0 للتذكير غداً، أو 1 إلى 365 للتمديد.','7');
  if(raw===null){m.remindAfter=addCalendarDays(today(),1);save();render();return}
- if(!/^(?:0|[1-9]\\d{0,2})$/.test(raw.trim())||Number(raw)>365){alert('أدخل عدد أيام من 0 إلى 365. ما تغيرت مدة الدورة.');m.remindAfter=addCalendarDays(today(),1);save();render();return}
+ if(!/^(?:0|[1-9]\d{0,2})$/.test(raw.trim())||Number(raw)>365){alert('أدخل عدد أيام من 0 إلى 365. ما تغيرت مدة الدورة.');m.remindAfter=addCalendarDays(today(),1);save();render();return}
  const extra=Number(raw);
  if(extra===0){m.remindAfter=addCalendarDays(today(),1)}
  else{m.cycleEnd=addCalendarDays(end,extra);delete m.remindAfter}
