@@ -56,6 +56,14 @@ const show=(id,on)=>$(id).classList.toggle('hidden',!on);
 const note=(s,error=false)=>{$('notice').textContent=s;$('notice').className='message '+(error?'error':'success')};
 const handle=e=>note(e?.message||String(e),true);
 function cleanJson(x){return x&&x.version===2&&Array.isArray(x.envs)&&x.envs.length>=9&&x.months&&typeof x.months==='object'&&typeof x.active==='string'&&x.months[x.active]&&Array.isArray(x.months[x.active].entries)}
+function publicSnapshot(b){
+ const months={};
+ for(const [key,m] of Object.entries(b.months)){
+  const amounts={};for(const e of b.envs)amounts[e[0]]=balanced(m,e[0]);
+  months[key]={start:amounts,carry:{},entries:[],closed:!!m.closed,cycleStart:m.cycleStart||null,cycleEnd:m.cycleEnd||null};
+ }
+ return {version:2,envs:b.envs,active:b.active,months,syncIncludedIds:Object.values(b.months).flatMap(m=>m.entries.filter(t=>t.familyExpenseId).map(t=>t.familyExpenseId))};
+}
 function balanced(m,envId){let n=(m.start?.[envId]||0)+(m.carry?.[envId]||0);for(const x of m.entries||[]){if(x.category===envId){if(x.type==='income')n+=x.amount;else if(x.type==='expense'||x.type==='transfer')n-=x.amount}if(x.type==='transfer'&&x.to===envId)n+=x.amount}return n}
 const isoMonth=d=>d.slice(0,7);
 function optionalPence(text){const v=String(text||'').trim();if(!v)return 0;if(!/^\d+(?:[.,]\d{1,2})?$/.test(v))return null;const p=Math.round(Number(v.replace(',','.'))*100);return Number.isSafeInteger(p)&&p>=0&&p<=100000000?p:null}
@@ -68,7 +76,7 @@ $('envelope').replaceChildren(...envs.map(e=>{const o=document.createElement('op
 $('budgets').replaceChildren();
 if(!b){const p=document.createElement('p');p.className='warning';p.textContent='لم تُستورد الميزانية الأساسية بعد. سجلات الأظرف القديمة غير موجودة هنا. لا تبدأوا التسجيل قبل أن يستورد أحمد النسخة الصحيحة.';$('budgets').append(p);$('record').disabled=true}else{
 $('record').disabled=false;const title=document.createElement('p');title.textContent='أرصدة الدورة '+b.active+' (تشمل المشتريات الجديدة هنا)';$('budgets').append(title);
-const active=b.months[b.active];for(const e of envs){let n=balanced(active,e[0]);for(const x of expenses)if(x.envelope_key===e[0]&&monthForDate(x.spent_on)===b.active)n-=x.amount_pence;const div=document.createElement('div');div.className='card';div.textContent=e[1]+' — '+money(n);$('budgets').append(div)}
+const active=b.months[b.active];for(const e of envs){let n=balanced(active,e[0]);for(const x of expenses)if(x.envelope_key===e[0]&&monthForDate(x.spent_on)===b.active&&!(b.syncIncludedIds||[]).includes(x.id))n-=x.amount_pence;const div=document.createElement('div');div.className='card';div.textContent=e[1]+' — '+money(n);$('budgets').append(div)}
 }
 $('expenses').replaceChildren();for(const x of expenses.slice(0,60)){const div=document.createElement('div');div.className='card';div.textContent=x.spent_on+' · '+x.note+' · '+money(x.amount_pence)+' · كاش '+money(x.cash_pence||0)+' / كارت '+money(x.card_pence??x.amount_pence)+' · '+(envs.find(e=>e[0]===x.envelope_key)?.[1]||x.envelope_key)+(x.card_label?' · '+x.card_label:'');$('expenses').append(div)}
 }
@@ -83,7 +91,7 @@ async function refresh(){
  if(member.data?.length){const get=await client.from('family_households').select('id,name,owner_id').eq('id',member.data[0].household_id).single();if(get.error)throw get.error;h=get.data;isOwner=false}}
  home=h;owner=isOwner;show('setupBox',!h);show('familyBox',!!h);if(!h)return;
  $('homeTitle').textContent=h.name;$('familyRole').textContent=isOwner?'أنت مدير ميزانية العائلة':'أنت عضو في ميزانية العائلة';show('ownerBox',isOwner);
- const [bs,es]=await Promise.all([client.from('family_budget_state').select('budget_data').eq('household_id',h.id).maybeSingle(),client.from('family_expense_entries').select('id,envelope_key,amount_pence,cash_pence,card_pence,spent_on,note,card_label,created_at').eq('household_id',h.id).order('created_at',{ascending:false}).limit(200)]);
+ const [bs,es]=await Promise.all([client.from('family_budget_public').select('budget_data').eq('household_id',h.id).maybeSingle(),client.from('family_expense_entries').select('id,envelope_key,amount_pence,cash_pence,card_pence,spent_on,note,card_label,created_at').eq('household_id',h.id).order('created_at',{ascending:false}).limit(200)]);
  if(bs.error)throw bs.error;if(es.error)throw es.error;
  baseBudget=cleanJson(bs.data?.budget_data)?bs.data.budget_data:null;expenses=es.data||[];draw();
 }
@@ -100,7 +108,7 @@ const f=$('backupFile').files[0];if(!f)throw Error('اختَر ملف JSON أو�
 const b=JSON.parse(await f.text());if(!cleanJson(b))throw Error('هذه ليست نسخة ميزانية صالحة');
 const current=await client.from('family_budget_state').select('revision').eq('household_id',home.id).maybeSingle();if(current.error)throw current.error;if(current.data)throw Error('السحابة فيها ميزانية بالفعل؛ تم إيقاف الاستيراد لمنع استبدالها. لا تحذفها.');
 if(!confirm('متأكد من نسخ ميزانية '+b.active+' إلى السحابة؟ هذه عملية واحدة ولن تمس النسخة الموجودة على موبايلك.'))return;
-const {error}=await client.from('family_budget_state').insert({household_id:home.id,budget_data:b,updated_by:person.id});if(error)throw error;await refresh();note('تم نسخ الميزانية بنجاح. راجع أرصدة الأظرف قبل تسجيل المصاريف.')});
+const {error}=await client.from('family_budget_state').insert({household_id:home.id,budget_data:b,updated_by:person.id});if(error)throw error;const {error:publicError}=await client.from('family_budget_public').upsert({household_id:home.id,budget_data:publicSnapshot(b),updated_by:person.id},{onConflict:'household_id'});if(publicError)throw publicError;await refresh();note('تم نسخ الميزانية بنجاح. راجع أرصدة الأظرف قبل تسجيل المصاريف.')});
 $('record').onclick=()=>act($('record'),async()=>{
  if(!home||!baseBudget)throw Error('لا توجد ميزانية مشتركة بعد');
  const cash=optionalPence($('cashPay').value),cardPay=optionalPence($('cardPay').value),date=$('spent').value;
