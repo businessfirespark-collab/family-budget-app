@@ -21,7 +21,7 @@ button{font-weight:650}
 
 .money-field{display:flex;direction:ltr;align-items:center;gap:8px;border:1px solid #b8cec1;background:#fff;border-radius:10px;padding:0 12px;margin:6px 0 12px}.money-field span{font-size:1.25rem;color:#222;font-weight:750}.money-field input{margin:0;border:0;box-shadow:none;min-width:0;flex:1;padding:12px 0;font-variant-numeric:tabular-nums;direction:ltr;text-align:left}.money-field:focus-within{outline:2px solid #216e52;outline-offset:2px}#spentText{font-variant-numeric:tabular-nums;text-align:left;direction:ltr}.date-picker{margin:6px 0 14px}.date-picker summary{cursor:pointer;color:#216e52;font-weight:650}.date-picker input{margin-top:10px}
 </style></head>
-<body><header><h1>🗂️ ميزانية العائلة المشتركة</h1><small>تسجيل مصاريف العائلة · أرقام لاتينية £ · مزامنة مشتركة</small><div style="margin-top:10px"><button type="button" id="forceAppUpdate" style="background:white;color:#164b3a;border-color:#e8f0ec;font-size:.85rem;padding:8px 12px">تحديث البرنامج إلى آخر نسخة</button></div></header><main>
+<body><header><h1>🗂️ ميزانية العائلة المشتركة</h1><small>تسجيل مصاريف العائلة · رزنامة 📅 · مبالغ £ · مزامنة مشتركة</small><div style="margin-top:10px"><button type="button" id="forceAppUpdate" style="background:white;color:#164b3a;border-color:#e8f0ec;font-size:.85rem;padding:8px 12px">تحديث البرنامج إلى آخر نسخة</button></div></header><main>
 <section id="authBox"><h2>تسجيل الدخول</h2><label>البريد الإلكتروني</label><input id="email" type="email" autocomplete="email"><label>كلمة مرور خاصة بهذا البرنامج (8 أحرف على الأقل)</label><input id="password" type="password" autocomplete="new-password" minlength="8"><div class="row"><button id="login">دخول</button><button id="signup" class="secondary">إنشاء حساب</button></div><small>إذا أنشأت حساباً، قد تحتاج تأكيده من رسالة بريد إلكتروني. لا تستخدم كلمة مرور Supabase الإدارية.</small></section>
 <section id="accountBox" class="hidden"><div class="row"><strong id="signedAs"></strong><button id="logout" class="secondary">خروج</button></div><p>معرّف حسابك (لإضافتك إلى العائلة بعد التسجيل):</p><code id="userCode" class="key"></code><button id="copyId" class="secondary">نسخ المعرّف</button></section>
 <section id="setupBox" class="hidden"><h2>إعداد العائلة</h2><p>إذا كنت أحمد، أنشئ عائلة واحدة. إذا كنت رنين، لا تنشئي عائلة جديدة؛ أرسلي معرّف حسابك إلى أحمد بشكل خاص.</p><button id="createHome">إنشاء عائلتي (للمدير فقط)</button></section>
@@ -38,7 +38,7 @@ button{font-weight:650}
 <p id="purchaseTotal" class="muted">مجموع المصروف: £0.00</p>
 <label>المحل أو الملاحظة</label><input id="note" maxlength="500" placeholder="Tesco">
 <label for="card">الدفع بواسطة</label><select id="card" required><option value="" selected disabled>اختَر الكارت</option><option value="كارت أحمد">كارت أحمد</option><option value="كارت رنين">كارت رنين</option><option value="كارت آيات">كارت آيات</option><option value="نقداً فقط">نقداً فقط (بدون كارت)</option></select>
-<label for="spentText">تاريخ الشراء</label><input id="spentText" type="text" inputmode="numeric" dir="ltr" lang="en-GB" placeholder="DD/MM/YYYY" aria-describedby="dateHelp"><small id="dateHelp">اكتب التاريخ بالأرقام 0–9 بصيغة يوم/شهر/سنة، أو استخدم التقويم بالأسفل.</small><details class="date-picker"><summary>اختيار التاريخ من التقويم</summary><input id="spent" type="date" aria-label="اختيار التاريخ من التقويم"></details>
+<label for="spent">تاريخ الشراء 📅</label><input id="spent" type="date" lang="en-GB" aria-label="اختَر تاريخ الشراء من الرزنامة" required><small class="muted">اضغط على رمز التقويم لاختيار اليوم من الرزنامة.</small>
 <button id="record">تسجيل المصروف مرة واحدة</button>
 <h2>آخر عملية مسجلة</h2><div id="expenses" aria-live="polite"></div>
 <button id="refresh" class="secondary">تحديث السجل والأرصدة</button>
@@ -55,17 +55,7 @@ const money=n=>'\u2066£'+(n/100).toLocaleString('en-GB-u-nu-latn',{minimumFract
 const today=()=>{const d=new Intl.DateTimeFormat('en-GB-u-nu-latn',{timeZone:'Europe/London',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());const get=type=>d.find(x=>x.type===type).value;return get('year')+'-'+get('month')+'-'+get('day')};
 const latinDigits=x=>String(x??'').replace(/[٠-٩]/g,c=>String('٠١٢٣٤٥٦٧٨٩'.indexOf(c))).replace(/[۰-۹]/g,c=>String('۰۱۲۳۴۵۶۷۸۹'.indexOf(c)));
 const toDisplayDate=iso=>/^\d{4}-\d{2}-\d{2}$/.test(iso)?iso.slice(8,10)+'/'+iso.slice(5,7)+'/'+iso.slice(0,4):'';
-function fromDisplayDate(text){
- const v=latinDigits(text).trim();
- const m=/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(v);
- if(!m)return null;
- const iso=m[3]+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0');
- const d=new Date(iso+'T00:00:00Z');
- return Number.isFinite(d.getTime())&&d.toISOString().slice(0,10)===iso?iso:null;
-}
-function setPurchaseDate(iso){$('spent').value=iso;$('spentText').value=toDisplayDate(iso)}
-$('spent').addEventListener('change',()=>{if($('spent').value)setPurchaseDate($('spent').value)});
-$('spentText').addEventListener('input',()=>{$('spent').value=fromDisplayDate($('spentText').value)||''});
+function setPurchaseDate(iso){$('spent').value=iso}
 
 const show=(id,on)=>$(id).classList.toggle('hidden',!on);
 const note=(s,error=false)=>{$('notice').textContent=s;$('notice').className='message '+(error?'error':'success')};
@@ -128,9 +118,9 @@ if(!confirm('متأكد من نسخ ميزانية '+b.active+' إلى السح�
 const {error}=await client.from('family_budget_state').insert({household_id:home.id,budget_data:b,updated_by:person.id});if(error)throw error;const {error:publicError}=await client.from('family_budget_public').upsert({household_id:home.id,budget_data:publicSnapshot(b),updated_by:person.id},{onConflict:'household_id'});if(publicError)throw publicError;await refresh();note('تم نسخ الميزانية بنجاح. راجع أرصدة الأظرف قبل تسجيل المصاريف.')});
 $('record').onclick=()=>act($('record'),async()=>{
  if(!home||!baseBudget)throw Error('لا توجد ميزانية مشتركة بعد');
- const cash=optionalPence($('cashPay').value),cardPay=optionalPence($('cardPay').value),date=fromDisplayDate($('spentText').value);
+ const cash=optionalPence($('cashPay').value),cardPay=optionalPence($('cardPay').value),date=$('spent').value;
  if(cash===null||cardPay===null||cash+cardPay<=0||cash+cardPay>100000000)throw Error('أدخل المبلغ كاش والكارت بصورة صحيحة؛ المجموع لازم يكون أكبر من صفر');
- if(!date)throw Error('أدخل تاريخاً صحيحاً مثل 11/12/2026');
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||!Number.isFinite(new Date(date+'T00:00:00Z').getTime())||new Date(date+'T00:00:00Z').toISOString().slice(0,10)!==date)throw Error('اختَر تاريخاً صحيحاً من الرزنامة');
  const envelope_key=$('envelope').value,n=$('note').value.trim(),card=$('card').value;
  if(!n)throw Error('اكتب وصفاً للمشتريات');
  if(!['كارت أحمد','كارت رنين','كارت آيات','نقداً فقط'].includes(card))throw Error('اختَر طريقة الدفع');
