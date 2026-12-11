@@ -19,9 +19,9 @@ header,header h1,header small{color:#fff}
 header small{font-weight:400}
 button{font-weight:650}
 
-.money-field{display:flex;direction:ltr;align-items:center;gap:8px;border:1px solid #b8cec1;background:#fff;border-radius:10px;padding:0 12px;margin:6px 0 12px}.money-field span{font-size:1.25rem;color:#222;font-weight:750}.money-field input{margin:0;border:0;box-shadow:none;min-width:0;flex:1;padding:12px 0;font-variant-numeric:tabular-nums;direction:ltr;text-align:left}.money-field:focus-within{outline:2px solid #216e52;outline-offset:2px}#spentText{font-variant-numeric:tabular-nums;text-align:left;direction:ltr}.date-picker{margin:6px 0 14px}.date-picker summary{cursor:pointer;color:#216e52;font-weight:650}.date-picker input{margin-top:10px}
+.money-field{display:flex;direction:ltr;align-items:center;gap:8px;border:1px solid #b8cec1;background:#fff;border-radius:10px;padding:0 12px;margin:6px 0 12px}.money-field span{font-size:1.25rem;color:#222;font-weight:750}.money-field input{margin:0;border:0;box-shadow:none;min-width:0;flex:1;padding:12px 0;font-variant-numeric:tabular-nums;direction:ltr;text-align:left}.money-field:focus-within{outline:2px solid #216e52;outline-offset:2px}.date-open{display:flex;width:100%;align-items:center;justify-content:space-between;background:#fff;color:#222;direction:ltr;font-variant-numeric:tabular-nums;font-weight:550;text-align:left;margin:6px 0 8px}.date-open span[aria-hidden]{font-size:1.25rem}.family-calendar{border:1px solid #c5d8cb;padding:12px;border-radius:13px;background:#fff;margin:5px 0 12px;max-width:100%;direction:ltr}.calendar-nav{display:flex;justify-content:space-between;align-items:center;gap:8px}.calendar-nav strong{color:#171717;font-variant-numeric:tabular-nums}.calendar-nav button{min-width:44px;min-height:44px;margin:0;font-size:1.5rem;padding:4px}.calendar-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin:11px 0}.calendar-days span{text-align:center;color:#444;font-size:.78rem;padding:8px 0}.calendar-days button{margin:0;border:1px solid #e0e9e2;background:#f8faf9;color:#1c3126;border-radius:8px;min-width:0;min-height:40px;padding:6px 1px;font-size:.9rem;font-weight:500;font-variant-numeric:tabular-nums}.calendar-days button[aria-pressed=true]{background:#216e52;color:white;font-weight:750}.calendar-days button:focus-visible{outline:2px solid #216e52}.calendar-days .blank{min-height:40px}
 </style></head>
-<body><header><h1>🗂️ ميزانية العائلة المشتركة</h1><small>تسجيل مصاريف العائلة · رزنامة 📅 · مبالغ £ · مزامنة مشتركة</small><div style="margin-top:10px"><button type="button" id="forceAppUpdate" style="background:white;color:#164b3a;border-color:#e8f0ec;font-size:.85rem;padding:8px 12px">تحديث البرنامج إلى آخر نسخة</button></div></header><main>
+<body><header><h1>🗂️ ميزانية العائلة المشتركة</h1><small>تسجيل مصاريف العائلة · رزنامة لاتينية 📅 · مبالغ £ · مزامنة مشتركة</small><div style="margin-top:10px"><button type="button" id="forceAppUpdate" style="background:white;color:#164b3a;border-color:#e8f0ec;font-size:.85rem;padding:8px 12px">تحديث البرنامج إلى آخر نسخة</button></div></header><main>
 <section id="authBox"><h2>تسجيل الدخول</h2><label>البريد الإلكتروني</label><input id="email" type="email" autocomplete="email"><label>كلمة مرور خاصة بهذا البرنامج (8 أحرف على الأقل)</label><input id="password" type="password" autocomplete="new-password" minlength="8"><div class="row"><button id="login">دخول</button><button id="signup" class="secondary">إنشاء حساب</button></div><small>إذا أنشأت حساباً، قد تحتاج تأكيده من رسالة بريد إلكتروني. لا تستخدم كلمة مرور Supabase الإدارية.</small></section>
 <section id="accountBox" class="hidden"><div class="row"><strong id="signedAs"></strong><button id="logout" class="secondary">خروج</button></div><p>معرّف حسابك (لإضافتك إلى العائلة بعد التسجيل):</p><code id="userCode" class="key"></code><button id="copyId" class="secondary">نسخ المعرّف</button></section>
 <section id="setupBox" class="hidden"><h2>إعداد العائلة</h2><p>إذا كنت أحمد، أنشئ عائلة واحدة. إذا كنت رنين، لا تنشئي عائلة جديدة؛ أرسلي معرّف حسابك إلى أحمد بشكل خاص.</p><button id="createHome">إنشاء عائلتي (للمدير فقط)</button></section>
@@ -38,7 +38,7 @@ button{font-weight:650}
 <p id="purchaseTotal" class="muted">مجموع المصروف: £0.00</p>
 <label>المحل أو الملاحظة</label><input id="note" maxlength="500" placeholder="Tesco">
 <label for="card">الدفع بواسطة</label><select id="card" required><option value="" selected disabled>اختَر الكارت</option><option value="كارت أحمد">كارت أحمد</option><option value="كارت رنين">كارت رنين</option><option value="كارت آيات">كارت آيات</option><option value="نقداً فقط">نقداً فقط (بدون كارت)</option></select>
-<label for="spent">تاريخ الشراء 📅</label><input id="spent" type="date" lang="en-GB" aria-label="اختَر تاريخ الشراء من الرزنامة" required><small class="muted">اضغط على رمز التقويم لاختيار اليوم من الرزنامة.</small>
+<label for="calendarOpen">تاريخ الشراء 📅</label><input id="spent" type="hidden"><button id="calendarOpen" type="button" class="secondary date-open" aria-expanded="false" aria-controls="familyCalendar"><span id="chosenDate" dir="ltr">اختَر تاريخ الشراء</span><span aria-hidden="true">📅</span></button><div id="familyCalendar" class="family-calendar hidden" role="group" aria-label="رزنامة اختيار تاريخ الشراء"><div class="calendar-nav"><button type="button" class="secondary" id="calendarPrev" aria-label="الشهر السابق">‹</button><strong id="calendarTitle" dir="ltr"></strong><button type="button" class="secondary" id="calendarNext" aria-label="الشهر التالي">›</button></div><div class="calendar-days" id="calendarDays"></div><button type="button" class="secondary" id="calendarToday">اختيار اليوم</button></div><small class="muted">اختر اليوم من الرزنامة؛ كل الأرقام لاتينية 0–9.</small>
 <button id="record">تسجيل المصروف مرة واحدة</button>
 <h2>آخر عملية مسجلة</h2><div id="expenses" aria-live="polite"></div>
 <button id="refresh" class="secondary">تحديث السجل والأرصدة</button>
@@ -55,7 +55,39 @@ const money=n=>'\u2066£'+(n/100).toLocaleString('en-GB-u-nu-latn',{minimumFract
 const today=()=>{const d=new Intl.DateTimeFormat('en-GB-u-nu-latn',{timeZone:'Europe/London',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());const get=type=>d.find(x=>x.type===type).value;return get('year')+'-'+get('month')+'-'+get('day')};
 const latinDigits=x=>String(x??'').replace(/[٠-٩]/g,c=>String('٠١٢٣٤٥٦٧٨٩'.indexOf(c))).replace(/[۰-۹]/g,c=>String('۰۱۲۳۴۵۶۷۸۹'.indexOf(c)));
 const toDisplayDate=iso=>/^\d{4}-\d{2}-\d{2}$/.test(iso)?iso.slice(8,10)+'/'+iso.slice(5,7)+'/'+iso.slice(0,4):'';
-function setPurchaseDate(iso){$('spent').value=iso}
+let calendarMonth=null;
+const dateIso=(y,m,d)=>String(y).padStart(4,'0')+'-'+String(m).padStart(2,'0')+'-'+String(d).padStart(2,'0');
+function setPurchaseDate(iso){
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(iso))return;
+ const d=new Date(iso+'T00:00:00Z');
+ if(!Number.isFinite(d.getTime())||d.toISOString().slice(0,10)!==iso)return;
+ $('spent').value=iso;$('chosenDate').textContent=toDisplayDate(iso);
+ calendarMonth=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),1));
+ renderCalendar();
+}
+function renderCalendar(){
+ const d=calendarMonth||new Date(today()+'T00:00:00Z');
+ const y=d.getUTCFullYear(),m=d.getUTCMonth(),days=new Date(Date.UTC(y,m+1,0)).getUTCDate();
+ $('calendarTitle').textContent=new Intl.DateTimeFormat('en-GB-u-nu-latn',{month:'long',year:'numeric',timeZone:'UTC'}).format(d);
+ const grid=$('calendarDays');grid.replaceChildren();
+ for(const label of ['Mon','Tue','Wed','Thu','Fri','Sat','Sun']){const el=document.createElement('span');el.textContent=label;grid.append(el)}
+ const offset=(new Date(Date.UTC(y,m,1)).getUTCDay()+6)%7;
+ for(let k=0;k<offset;k++){const blank=document.createElement('div');blank.className='blank';grid.append(blank)}
+ for(let n=1;n<=days;n++){
+  const iso=dateIso(y,m+1,n),b=document.createElement('button');b.type='button';b.textContent=String(n);b.setAttribute('aria-label',iso);b.setAttribute('aria-pressed',String($('spent').value===iso));
+  b.addEventListener('click',()=>{setPurchaseDate(iso);toggleCalendar(false)});grid.append(b);
+ }
+}
+function toggleCalendar(open){
+ $('familyCalendar').classList.toggle('hidden',!open);
+ $('calendarOpen').setAttribute('aria-expanded',String(open));
+ if(open)renderCalendar();
+}
+$('calendarOpen').addEventListener('click',()=>toggleCalendar($('familyCalendar').classList.contains('hidden')));
+$('calendarPrev').addEventListener('click',()=>{calendarMonth=new Date(Date.UTC(calendarMonth.getUTCFullYear(),calendarMonth.getUTCMonth()-1,1));renderCalendar()});
+$('calendarNext').addEventListener('click',()=>{calendarMonth=new Date(Date.UTC(calendarMonth.getUTCFullYear(),calendarMonth.getUTCMonth()+1,1));renderCalendar()});
+$('calendarToday').addEventListener('click',()=>{setPurchaseDate(today());toggleCalendar(false)});
+
 
 const show=(id,on)=>$(id).classList.toggle('hidden',!on);
 const note=(s,error=false)=>{$('notice').textContent=s;$('notice').className='message '+(error?'error':'success')};
