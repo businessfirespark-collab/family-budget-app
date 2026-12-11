@@ -73,6 +73,8 @@ function monthForDate(date){if(!baseBudget)return null;const keys=Object.keys(ba
 function draw(){if(!home)return;const b=baseBudget;const envs=b?.envs||[['market','المسواك كله',780],['komoli','كمولي',120],['ayota','أيوته',80],['car','السيارة والبنزين',100],['raneen','رنين',80],['personal','احتياجاتي الشخصية',80],['gifts','الهدايا',20],['outing','المطاعم والطلعات',140],['reserve','الاحتياط',100]];
 $('envelope').replaceChildren(...envs.map(e=>{const o=document.createElement('option');o.value=e[0];o.textContent=e[1];return o}));
 $('budgets').replaceChildren();
+// عرض الأرصدة للمدير فقط؛ العضو يختار الظرف ويسجل المشتريات دون إظهار أرقام الأظرف.
+show('budgets',owner);
 if(!b){const p=document.createElement('p');p.className='warning';p.textContent='لم تُستورد الميزانية الأساسية بعد. سجلات الأظرف القديمة غير موجودة هنا. لا تبدأوا التسجيل قبل أن يستورد أحمد النسخة الصحيحة.';$('budgets').append(p);$('record').disabled=true}else{
 $('record').disabled=false;const title=document.createElement('p');title.textContent='أرصدة الدورة '+b.active+' (تشمل المشتريات الجديدة هنا)';$('budgets').append(title);
 const active=b.months[b.active];for(const e of envs){let n=balanced(active,e[0]);for(const x of expenses)if(x.envelope_key===e[0]&&monthForDate(x.spent_on)===b.active&&!(b.syncIncludedIds||[]).includes(x.id))n-=x.amount_pence;const div=document.createElement('div');div.className='card';div.textContent=e[1]+' — '+money(n);$('budgets').append(div)}
