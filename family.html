@@ -51,7 +51,7 @@ const SUPA_URL='https://cnwsmszsgumhdoydntyq.supabase.co';
 const SUPA_PUBLIC_KEY='sb_publishable_4A8GmllwDZD3UoGKulTeLA_0jLtA4tr';
 const $=id=>document.getElementById(id);
 let client,person=null,home=null,owner=false,baseBudget=null,expenses=[];
-const money=n=>'£'+(n/100).toLocaleString('en-GB-u-nu-latn',{minimumFractionDigits:2,maximumFractionDigits:2});
+const money=n=>'\u2066£'+(n/100).toLocaleString('en-GB-u-nu-latn',{minimumFractionDigits:2,maximumFractionDigits:2})+'\u2069';
 const today=()=>{const d=new Intl.DateTimeFormat('en-GB-u-nu-latn',{timeZone:'Europe/London',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());const get=type=>d.find(x=>x.type===type).value;return get('year')+'-'+get('month')+'-'+get('day')};
 const latinDigits=x=>String(x??'').replace(/[٠-٩]/g,c=>String('٠١٢٣٤٥٦٧٨٩'.indexOf(c))).replace(/[۰-۹]/g,c=>String('۰۱۲۳۴۵۶۷۸۹'.indexOf(c)));
 const toDisplayDate=iso=>/^\d{4}-\d{2}-\d{2}$/.test(iso)?iso.slice(8,10)+'/'+iso.slice(5,7)+'/'+iso.slice(0,4):'';
@@ -153,5 +153,5 @@ $('forceAppUpdate').addEventListener('click',async()=>{
   u.searchParams.set('v','latest-'+Date.now());location.replace(u.href);
  }catch(e){btn.disabled=false;btn.textContent='تحديث البرنامج إلى آخر نسخة';note('تعذر التحديث: '+e.message,true)}
 });
-(async()=>{try{if(!window.supabase?.createClient)throw Error('تعذّر تحميل مكتبة الاتصال. تأكد من الإنترنت');client=window.supabase.createClient(SUPA_URL,SUPA_PUBLIC_KEY);setPurchaseDate(today());refreshPurchaseTotal();await refresh()}catch(e){handle(e)}})();
+(async()=>{try{if(!window.supabase?.createClient)throw Error('تعذّر تحميل مكتبة الاتصال. تأكد من الإنترنت');client=window.supabase.createClient(SUPA_URL,SUPA_PUBLIC_KEY);setPurchaseDate(today());refreshPurchaseTotal();if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('./sw.js').catch(()=>{});await refresh()}catch(e){handle(e)}})();
 </script></body></html>
