@@ -190,7 +190,34 @@ $$('billPdf').addEventListener('change',async event=>{
     $$('billDate').value=c.date||today();
     $$('billStatus').value='paid';
     $$('billForm').scrollIntoView({behavior:'smooth',block:'center'});
-   });row.append(body,button);host.append(row);
+   });row.append(body,button);
+   const add=el('button','smallbtn primary','إضافة للشهر');add.type='button';
+   const canon=n=>String(n||'').toLowerCase().replace(/\s+/g,'').replace(/[^a-z\u0600-\u06ff]/g,'');
+   const aliases={'الكهرباء':['كهرباء','eon','e.on'],'الإنترنت':['انترنت','الإنترنت','4thutility'],'ee':['ee','تليفوني','هاتفي'],'counciltax':['counciltax','barnet','ضريبةالمجلس'],'samsungfinance':['samsungfinance','سامسونغ'],'experian':['experian','اكسبيريان'],'هاتفأيوته':['هاتفأيوته','lyckaayaat','lycamobile'],'هاتفرنين':['هاتفرنين','رنين','lebara']};
+   const billFamily=label=>{const key=canon(label);for(const [family,names] of Object.entries(aliases)){if(names.some(n=>key.includes(canon(n))))return family}return key};
+   const closeDate=(a,b)=>!a||!b||Math.abs((new Date(a)-new Date(b))/86400000)<=3;
+   const matches=amount=>(data.bankBills?.[data.active]||[]).filter(b=>billFamily(b.name)===billFamily(c.title)&&closeDate(b.date,c.date)&&(!amount||b.amount===amount));
+   if(c.cents!==null&&matches(c.cents).length){add.disabled=true;add.textContent='مسجلة مسبقاً'}
+   add.addEventListener('click',()=>{
+    if(data.months[data.active].closed){alert('الشهر مغلق، لا يمكن الإضافة.');return}
+    let amount=c.cents;
+    if(amount===null){const raw=prompt('مبلغ '+c.title+' بالجنيه كما يظهر في عمود الخصم من كشف البنك (ليس الرصيد):');if(raw===null)return;amount=parseMoney(raw);if(amount===null){alert('المبلغ غير صحيح؛ لم تتم الإضافة.');return}}
+    let date=c.date;
+    if(!date){const raw=prompt('اكتب تاريخ الفاتورة بصيغة YYYY-MM-DD:',today());if(raw===null)return;date=raw.trim();if(!validDate(date)){alert('تاريخ غير صحيح؛ لم تتم الإضافة.');return}}
+    const current=data.bankBills?.[data.active]||[];
+    const same=current.find(b=>billFamily(b.name)===billFamily(c.title)&&b.amount===amount&&closeDate(b.date,date));
+    if(same){alert('هذه الفاتورة مسجلة مسبقاً في الشهر الحالي: '+same.name+' '+money(same.amount)+' بتاريخ '+same.date+'. لم تتم إضافتها مرة ثانية.');add.disabled=true;add.textContent='مسجلة مسبقاً';return}
+    const possible=current.some(b=>billFamily(b.name)===billFamily(c.title)&&closeDate(b.date,date));
+    if(purchaseMatch&&!confirm('تنبيه: مبلغ مشابه موجود ضمن مشتريات الأظرف. تأكد أنه فاتورة بنكية مستقلة، وليس نفس الشراء. هل تكمل؟'))return;
+    if(possible&&!confirm('توجد فاتورة مشابهة لنفس الجهة والتاريخ لكن بمبلغ آخر؛ تأكد أنها ليست مكررة. هل تضيفها؟'))return;
+    if(!confirm('تأكيد إضافة فاتورة مدفوعة إلى '+data.active+'؟\n'+c.title+'\n'+date+'\n'+money(amount)+'\nلن تُضاف مصاريف إلى الأظرف.'))return;
+    const old=data.bankBills[data.active]||[];
+    const entry={id:'bill_'+Date.now()+'_'+Math.random().toString(36).slice(2,7),name:c.title,amount,date,status:'paid'};
+    data.bankBills[data.active]=[...old,entry];
+    if(!save()){data.bankBills[data.active]=old;return}
+    add.disabled=true;add.textContent='تمت الإضافة ✓';renderBills();
+   });
+   row.append(add);host.append(row);
   }
   host.append(el('p','muted','مهم: كشوف البنك قد تعرض مبلغ العملية والرصيد في السطر نفسه، لذلك لا يُستنتج المبلغ إذا تعددت الأرقام. تحقق من النسخة الأصلية ولا تسجّل مشتريات الأظرف مرة ثانية كفواتير.'));
  }catch(error){host.textContent='تعذرت القراءة: '+(error.message||'خطأ PDF')+'. لا توجد أي تغييرات محفوظة.'}
