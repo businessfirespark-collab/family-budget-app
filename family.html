@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#16392f"><link rel="manifest" href="./family.webmanifest"><link rel="icon" href="./icon-192.png"><title>ميزانية العائلة المشتركة — تجربة</title>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#16392f"><link rel="manifest" href="./family.webmanifest"><link rel="icon" href="./icon-192.png"><title>ميزانية العائلة المشتركة</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f2f6f3;color:#17332e;font:16px system-ui,Tahoma,sans-serif}header{background:#164b3a;color:white;padding:20px 16px}main{max-width:700px;margin:auto;padding:16px}section{padding:16px;background:white;border:1px solid #dce8df;border-radius:16px;margin-bottom:15px}h1{font-size:1.3rem;margin:0 0 7px}h2{font-size:1.05rem}input,select,button{font:inherit;padding:12px;border-radius:10px;border:1px solid #b8cec1;max-width:100%}input,select{display:block;width:100%;margin:6px 0 12px}button{background:#216e52;color:#fff;cursor:pointer;margin:4px 0}button.secondary{background:white;color:#216e52}button:disabled{opacity:.6}label{font-weight:650}p,small{line-height:1.75}.muted{color:#587269}.warning{padding:12px;background:#fff6e2;border-radius:10px}.hidden{display:none!important}.row{display:flex;gap:9px;flex-wrap:wrap;align-items:center}.card{padding:12px 0;border-bottom:1px solid #e7eee8}.total{font-weight:750;font-size:1.2rem;direction:ltr;display:inline-block}.message{white-space:pre-wrap;line-height:1.7;margin:12px 0}.success{color:#176444}.error{color:#a33b35}.key{direction:ltr;word-break:break-all;display:block;background:#f5f7f6;padding:9px;border-radius:8px}a{color:#1d644c}fieldset{border:1px solid #dde8df;border-radius:12px}legend{font-weight:700}
 /* تسلسل واضح للنصوص على شاشات الهاتف */
@@ -18,8 +18,10 @@ input::placeholder{color:#777;font-weight:400}
 header,header h1,header small{color:#fff}
 header small{font-weight:400}
 button{font-weight:650}
+
+.money-field{display:flex;direction:ltr;align-items:center;gap:8px;border:1px solid #b8cec1;background:#fff;border-radius:10px;padding:0 12px;margin:6px 0 12px}.money-field span{font-size:1.25rem;color:#222;font-weight:750}.money-field input{margin:0;border:0;box-shadow:none;min-width:0;flex:1;padding:12px 0;font-variant-numeric:tabular-nums;direction:ltr;text-align:left}.money-field:focus-within{outline:2px solid #216e52;outline-offset:2px}#spentText{font-variant-numeric:tabular-nums;text-align:left;direction:ltr}.date-picker{margin:6px 0 14px}.date-picker summary{cursor:pointer;color:#216e52;font-weight:650}.date-picker input{margin-top:10px}
 </style></head>
-<body><header><h1>🗂️ ميزانية العائلة المشتركة</h1><small>تسجيل مصاريف العائلة · كاش وكارت · مزامنة مشتركة</small><div style="margin-top:10px"><button type="button" id="forceAppUpdate" style="background:white;color:#164b3a;border-color:#e8f0ec;font-size:.85rem;padding:8px 12px">تحديث البرنامج إلى آخر نسخة</button></div></header><main>
+<body><header><h1>🗂️ ميزانية العائلة المشتركة</h1><small>تسجيل مصاريف العائلة · أرقام لاتينية £ · مزامنة مشتركة</small><div style="margin-top:10px"><button type="button" id="forceAppUpdate" style="background:white;color:#164b3a;border-color:#e8f0ec;font-size:.85rem;padding:8px 12px">تحديث البرنامج إلى آخر نسخة</button></div></header><main>
 <section id="authBox"><h2>تسجيل الدخول</h2><label>البريد الإلكتروني</label><input id="email" type="email" autocomplete="email"><label>كلمة مرور خاصة بهذا البرنامج (8 أحرف على الأقل)</label><input id="password" type="password" autocomplete="new-password" minlength="8"><div class="row"><button id="login">دخول</button><button id="signup" class="secondary">إنشاء حساب</button></div><small>إذا أنشأت حساباً، قد تحتاج تأكيده من رسالة بريد إلكتروني. لا تستخدم كلمة مرور Supabase الإدارية.</small></section>
 <section id="accountBox" class="hidden"><div class="row"><strong id="signedAs"></strong><button id="logout" class="secondary">خروج</button></div><p>معرّف حسابك (لإضافتك إلى العائلة بعد التسجيل):</p><code id="userCode" class="key"></code><button id="copyId" class="secondary">نسخ المعرّف</button></section>
 <section id="setupBox" class="hidden"><h2>إعداد العائلة</h2><p>إذا كنت أحمد، أنشئ عائلة واحدة. إذا كنت رنين، لا تنشئي عائلة جديدة؛ أرسلي معرّف حسابك إلى أحمد بشكل خاص.</p><button id="createHome">إنشاء عائلتي (للمدير فقط)</button></section>
@@ -31,12 +33,12 @@ button{font-weight:650}
 <div id="budgets"></div>
 <h2>تسجيل شراء جديد</h2>
 <label>الظرف</label><select id="envelope"></select>
-<label for="cashPay">المدفوع كاش (£)</label><input id="cashPay" inputmode="decimal" placeholder="0.00" value="0">
-<label for="cardPay">المدفوع بالكارت (£)</label><input id="cardPay" inputmode="decimal" placeholder="0.00" value="0">
+<label for="cashPay">المدفوع كاش</label><div class="money-field"><span aria-hidden="true">£</span><input id="cashPay" inputmode="decimal" dir="ltr" lang="en-GB" placeholder="0.00" value="0"></div>
+<label for="cardPay">المدفوع بالكارت</label><div class="money-field"><span aria-hidden="true">£</span><input id="cardPay" inputmode="decimal" dir="ltr" lang="en-GB" placeholder="0.00" value="0"></div>
 <p id="purchaseTotal" class="muted">مجموع المصروف: £0.00</p>
 <label>المحل أو الملاحظة</label><input id="note" maxlength="500" placeholder="Tesco">
 <label for="card">الدفع بواسطة</label><select id="card" required><option value="" selected disabled>اختَر الكارت</option><option value="كارت أحمد">كارت أحمد</option><option value="كارت رنين">كارت رنين</option><option value="كارت آيات">كارت آيات</option><option value="نقداً فقط">نقداً فقط (بدون كارت)</option></select>
-<label>تاريخ الشراء</label><input id="spent" type="date">
+<label for="spentText">تاريخ الشراء</label><input id="spentText" type="text" inputmode="numeric" dir="ltr" lang="en-GB" placeholder="DD/MM/YYYY" aria-describedby="dateHelp"><small id="dateHelp">اكتب التاريخ بالأرقام 0–9 بصيغة يوم/شهر/سنة، أو استخدم التقويم بالأسفل.</small><details class="date-picker"><summary>اختيار التاريخ من التقويم</summary><input id="spent" type="date" aria-label="اختيار التاريخ من التقويم"></details>
 <button id="record">تسجيل المصروف مرة واحدة</button>
 <h2>آخر عملية مسجلة</h2><div id="expenses" aria-live="polite"></div>
 <button id="refresh" class="secondary">تحديث السجل والأرصدة</button>
@@ -49,8 +51,22 @@ const SUPA_URL='https://cnwsmszsgumhdoydntyq.supabase.co';
 const SUPA_PUBLIC_KEY='sb_publishable_4A8GmllwDZD3UoGKulTeLA_0jLtA4tr';
 const $=id=>document.getElementById(id);
 let client,person=null,home=null,owner=false,baseBudget=null,expenses=[];
-const money=n=>'£'+(n/100).toLocaleString('en-GB',{minimumFractionDigits:2,maximumFractionDigits:2});
-const today=()=>new Date().toLocaleDateString('en-CA',{timeZone:'Europe/London'});
+const money=n=>'\u2066£'+(n/100).toLocaleString('en-GB-u-nu-latn',{minimumFractionDigits:2,maximumFractionDigits:2})+'\u2069';
+const today=()=>{const d=new Intl.DateTimeFormat('en-GB-u-nu-latn',{timeZone:'Europe/London',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());const get=type=>d.find(x=>x.type===type).value;return get('year')+'-'+get('month')+'-'+get('day')};
+const latinDigits=x=>String(x??'').replace(/[٠-٩]/g,c=>String('٠١٢٣٤٥٦٧٨٩'.indexOf(c))).replace(/[۰-۹]/g,c=>String('۰۱۲۳۴۵۶۷۸۹'.indexOf(c)));
+const toDisplayDate=iso=>/^\d{4}-\d{2}-\d{2}$/.test(iso)?iso.slice(8,10)+'/'+iso.slice(5,7)+'/'+iso.slice(0,4):'';
+function fromDisplayDate(text){
+ const v=latinDigits(text).trim();
+ const m=/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(v);
+ if(!m)return null;
+ const iso=m[3]+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0');
+ const d=new Date(iso+'T00:00:00Z');
+ return Number.isFinite(d.getTime())&&d.toISOString().slice(0,10)===iso?iso:null;
+}
+function setPurchaseDate(iso){$('spent').value=iso;$('spentText').value=toDisplayDate(iso)}
+$('spent').addEventListener('change',()=>{if($('spent').value)setPurchaseDate($('spent').value)});
+$('spentText').addEventListener('input',()=>{$('spent').value=fromDisplayDate($('spentText').value)||''});
+
 const show=(id,on)=>$(id).classList.toggle('hidden',!on);
 const note=(s,error=false)=>{$('notice').textContent=s;$('notice').className='message '+(error?'error':'success')};
 const handle=e=>note(e?.message||String(e),true);
@@ -65,7 +81,7 @@ function publicSnapshot(b){
 }
 function balanced(m,envId){let n=(m.start?.[envId]||0)+(m.carry?.[envId]||0);for(const x of m.entries||[]){if(x.category===envId){if(x.type==='income')n+=x.amount;else if(x.type==='expense'||x.type==='transfer')n-=x.amount}if(x.type==='transfer'&&x.to===envId)n+=x.amount}return n}
 const isoMonth=d=>d.slice(0,7);
-function optionalPence(text){const v=String(text||'').trim();if(!v)return 0;if(!/^\d+(?:[.,]\d{1,2})?$/.test(v))return null;const p=Math.round(Number(v.replace(',','.'))*100);return Number.isSafeInteger(p)&&p>=0&&p<=100000000?p:null}
+function optionalPence(text){const v=latinDigits(text).trim().replace('٫','.');if(!v)return 0;if(!/^\d+(?:[.,]\d{1,2})?$/.test(v))return null;const p=Math.round(Number(v.replace(',','.'))*100);return Number.isSafeInteger(p)&&p>=0&&p<=100000000?p:null}
 function refreshPurchaseTotal(){const a=optionalPence($('cashPay').value),b=optionalPence($('cardPay').value);$('purchaseTotal').textContent=a===null||b===null?'تحقق من المبالغ المدخلة':'مجموع المصروف: '+money(a+b)}
 $('cashPay').addEventListener('input',refreshPurchaseTotal);$('cardPay').addEventListener('input',refreshPurchaseTotal);
 
@@ -79,7 +95,7 @@ if(!b){const p=document.createElement('p');p.className='warning';p.textContent='
 $('record').disabled=false;const title=document.createElement('p');title.textContent='أرصدة الدورة '+b.active+' (تشمل المشتريات الجديدة هنا)';$('budgets').append(title);
 const active=b.months[b.active];for(const e of envs){let n=balanced(active,e[0]);for(const x of expenses)if(x.envelope_key===e[0]&&monthForDate(x.spent_on)===b.active&&!(b.syncIncludedIds||[]).includes(x.id))n-=x.amount_pence;const div=document.createElement('div');div.className='card';div.textContent=e[1]+' — '+money(n);$('budgets').append(div)}
 }
-$('expenses').replaceChildren();const x=expenses[0];if(x){const div=document.createElement('div');div.className='card';div.textContent=x.spent_on+' · '+x.note+' · '+money(x.amount_pence)+' · كاش '+money(x.cash_pence||0)+' / كارت '+money(x.card_pence??x.amount_pence)+' · '+(envs.find(e=>e[0]===x.envelope_key)?.[1]||x.envelope_key)+(x.card_label?' · '+x.card_label:'');$('expenses').append(div)}else{$('expenses').textContent='لا توجد عمليات مسجلة بعد.'}
+$('expenses').replaceChildren();const x=expenses[0];if(x){const div=document.createElement('div');div.className='card';div.textContent=toDisplayDate(x.spent_on)+' · '+x.note+' · '+money(x.amount_pence)+' · كاش '+money(x.cash_pence||0)+' / كارت '+money(x.card_pence??x.amount_pence)+' · '+(envs.find(e=>e[0]===x.envelope_key)?.[1]||x.envelope_key)+(x.card_label?' · '+x.card_label:'');$('expenses').append(div)}else{$('expenses').textContent='لا توجد عمليات مسجلة بعد.'}
 }
 async function refresh(){
  const userResult=await client.auth.getUser();person=userResult.data.user;show('authBox',!person);show('accountBox',!!person);
@@ -112,9 +128,9 @@ if(!confirm('متأكد من نسخ ميزانية '+b.active+' إلى السح�
 const {error}=await client.from('family_budget_state').insert({household_id:home.id,budget_data:b,updated_by:person.id});if(error)throw error;const {error:publicError}=await client.from('family_budget_public').upsert({household_id:home.id,budget_data:publicSnapshot(b),updated_by:person.id},{onConflict:'household_id'});if(publicError)throw publicError;await refresh();note('تم نسخ الميزانية بنجاح. راجع أرصدة الأظرف قبل تسجيل المصاريف.')});
 $('record').onclick=()=>act($('record'),async()=>{
  if(!home||!baseBudget)throw Error('لا توجد ميزانية مشتركة بعد');
- const cash=optionalPence($('cashPay').value),cardPay=optionalPence($('cardPay').value),date=$('spent').value;
+ const cash=optionalPence($('cashPay').value),cardPay=optionalPence($('cardPay').value),date=fromDisplayDate($('spentText').value);
  if(cash===null||cardPay===null||cash+cardPay<=0||cash+cardPay>100000000)throw Error('أدخل المبلغ كاش والكارت بصورة صحيحة؛ المجموع لازم يكون أكبر من صفر');
- if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||new Date(date).toISOString().slice(0,10)!==date)throw Error('تاريخ غير صحيح');
+ if(!date)throw Error('أدخل تاريخاً صحيحاً مثل 11/12/2026');
  const envelope_key=$('envelope').value,n=$('note').value.trim(),card=$('card').value;
  if(!n)throw Error('اكتب وصفاً للمشتريات');
  if(!['كارت أحمد','كارت رنين','كارت آيات','نقداً فقط'].includes(card))throw Error('اختَر طريقة الدفع');
@@ -127,6 +143,15 @@ $('record').onclick=()=>act($('record'),async()=>{
  note('تم تسجيل العملية بنجاح ✅');
 });
 $('refresh').onclick=()=>act($('refresh'),async()=>{await refresh();note('تم تحديث سجل العائلة')});
-$('forceAppUpdate').addEventListener('click',()=>{const u=new URL(location.href);u.searchParams.set('v','shared-18-'+Date.now());location.replace(u.href)});
-(async()=>{try{if(!window.supabase?.createClient)throw Error('تعذّر تحميل مكتبة الاتصال. تأكد من الإنترنت');client=window.supabase.createClient(SUPA_URL,SUPA_PUBLIC_KEY);$('spent').value=today();refreshPurchaseTotal();await refresh()}catch(e){handle(e)}})();
+$('forceAppUpdate').addEventListener('click',async()=>{
+ const btn=$('forceAppUpdate');btn.disabled=true;btn.textContent='جاري جلب آخر نسخة...';
+ try{
+  if(!navigator.onLine)throw Error('لا يوجد اتصال بالإنترنت');
+  const check=await fetch('./family.html?fresh='+Date.now(),{cache:'no-store'});
+  if(!check.ok)throw Error('تعذر الاتصال بالموقع: '+check.status);
+  const u=new URL('./family.html',location.href);
+  u.searchParams.set('v','latest-'+Date.now());location.replace(u.href);
+ }catch(e){btn.disabled=false;btn.textContent='تحديث البرنامج إلى آخر نسخة';note('تعذر التحديث: '+e.message,true)}
+});
+(async()=>{try{if(!window.supabase?.createClient)throw Error('تعذّر تحميل مكتبة الاتصال. تأكد من الإنترنت');client=window.supabase.createClient(SUPA_URL,SUPA_PUBLIC_KEY);setPurchaseDate(today());refreshPurchaseTotal();if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('./sw.js').catch(()=>{});await refresh()}catch(e){handle(e)}})();
 </script></body></html>
