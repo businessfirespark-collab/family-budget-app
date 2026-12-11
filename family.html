@@ -32,9 +32,11 @@ button{font-weight:650}
 <div id="budgets"></div>
 <h2>تسجيل شراء جديد</h2>
 <label>الظرف</label><select id="envelope"></select>
-<label>المبلغ بالجنيه</label><input id="sum" inputmode="decimal" placeholder="12.50">
+<label for="cashPay">المدفوع كاش (£)</label><input id="cashPay" inputmode="decimal" placeholder="0.00" value="0">
+<label for="cardPay">المدفوع بالكارت (£)</label><input id="cardPay" inputmode="decimal" placeholder="0.00" value="0">
+<p id="purchaseTotal" class="muted">مجموع المصروف: £0.00</p>
 <label>المحل أو الملاحظة</label><input id="note" maxlength="500" placeholder="Tesco">
-<label for="card">الدفع بواسطة</label><select id="card" required><option value="" selected disabled>اختَر الكارت</option><option value="كارت أحمد">كارت أحمد</option><option value="كارت رنين">كارت رنين</option><option value="كارت آيات">كارت آيات</option></select>
+<label for="card">الدفع بواسطة</label><select id="card" required><option value="" selected disabled>اختَر الكارت</option><option value="كارت أحمد">كارت أحمد</option><option value="كارت رنين">كارت رنين</option><option value="كارت آيات">كارت آيات</option><option value="نقداً فقط">نقداً فقط (بدون كارت)</option></select>
 <label>تاريخ الشراء</label><input id="spent" type="date">
 <button id="record">تسجيل المصروف مرة واحدة</button>
 <h2>مشتريات العائلة الجديدة</h2><div id="expenses"></div>
@@ -56,6 +58,10 @@ const handle=e=>note(e?.message||String(e),true);
 function cleanJson(x){return x&&x.version===2&&Array.isArray(x.envs)&&x.envs.length>=9&&x.months&&typeof x.months==='object'&&typeof x.active==='string'&&x.months[x.active]&&Array.isArray(x.months[x.active].entries)}
 function balanced(m,envId){let n=(m.start?.[envId]||0)+(m.carry?.[envId]||0);for(const x of m.entries||[]){if(x.category===envId){if(x.type==='income')n+=x.amount;else if(x.type==='expense'||x.type==='transfer')n-=x.amount}if(x.type==='transfer'&&x.to===envId)n+=x.amount}return n}
 const isoMonth=d=>d.slice(0,7);
+function optionalPence(text){const v=String(text||'').trim();if(!v)return 0;if(!/^\d+(?:[.,]\d{1,2})?$/.test(v))return null;const p=Math.round(Number(v.replace(',','.'))*100);return Number.isSafeInteger(p)&&p>=0&&p<=100000000?p:null}
+function refreshPurchaseTotal(){const a=optionalPence($('cashPay').value),b=optionalPence($('cardPay').value);$('purchaseTotal').textContent=a===null||b===null?'تحقق من المبالغ المدخلة':'مجموع المصروف: '+money(a+b)}
+$('cashPay').addEventListener('input',refreshPurchaseTotal);$('cardPay').addEventListener('input',refreshPurchaseTotal);
+
 function monthForDate(date){if(!baseBudget)return null;const keys=Object.keys(baseBudget.months).sort().reverse();return keys.find(k=>{const m=baseBudget.months[k];return date>= (m.cycleStart||k+'-01') &&(!m.cycleEnd||date<=m.cycleEnd)})||baseBudget.active}
 function draw(){if(!home)return;const b=baseBudget;const envs=b?.envs||[['market','المسواك كله',780],['komoli','كمولي',120],['ayota','أيوته',80],['car','السيارة والبنزين',100],['raneen','رنين',80],['personal','احتياجاتي الشخصية',80],['gifts','الهدايا',20],['outing','المطاعم والطلعات',140],['reserve','الاحتياط',100]];
 $('envelope').replaceChildren(...envs.map(e=>{const o=document.createElement('option');o.value=e[0];o.textContent=e[1];return o}));
@@ -64,7 +70,7 @@ if(!b){const p=document.createElement('p');p.className='warning';p.textContent='
 $('record').disabled=false;const title=document.createElement('p');title.textContent='أرصدة الدورة '+b.active+' (تشمل المشتريات الجديدة هنا)';$('budgets').append(title);
 const active=b.months[b.active];for(const e of envs){let n=balanced(active,e[0]);for(const x of expenses)if(x.envelope_key===e[0]&&monthForDate(x.spent_on)===b.active)n-=x.amount_pence;const div=document.createElement('div');div.className='card';div.textContent=e[1]+' — '+money(n);$('budgets').append(div)}
 }
-$('expenses').replaceChildren();for(const x of expenses.slice(0,60)){const div=document.createElement('div');div.className='card';div.textContent=x.spent_on+' · '+x.note+' · '+money(x.amount_pence)+' · '+(envs.find(e=>e[0]===x.envelope_key)?.[1]||x.envelope_key)+(x.card_label?' · '+x.card_label:'');$('expenses').append(div)}
+$('expenses').replaceChildren();for(const x of expenses.slice(0,60)){const div=document.createElement('div');div.className='card';div.textContent=x.spent_on+' · '+x.note+' · '+money(x.amount_pence)+' · كاش '+money(x.cash_pence||0)+' / كارت '+money(x.card_pence??x.amount_pence)+' · '+(envs.find(e=>e[0]===x.envelope_key)?.[1]||x.envelope_key)+(x.card_label?' · '+x.card_label:'');$('expenses').append(div)}
 }
 async function refresh(){
  const userResult=await client.auth.getUser();person=userResult.data.user;show('authBox',!person);show('accountBox',!!person);
@@ -77,7 +83,7 @@ async function refresh(){
  if(member.data?.length){const get=await client.from('family_households').select('id,name,owner_id').eq('id',member.data[0].household_id).single();if(get.error)throw get.error;h=get.data;isOwner=false}}
  home=h;owner=isOwner;show('setupBox',!h);show('familyBox',!!h);if(!h)return;
  $('homeTitle').textContent=h.name;$('familyRole').textContent=isOwner?'أنت مدير ميزانية العائلة':'أنت عضو في ميزانية العائلة';show('ownerBox',isOwner);
- const [bs,es]=await Promise.all([client.from('family_budget_state').select('budget_data').eq('household_id',h.id).maybeSingle(),client.from('family_expense_entries').select('id,envelope_key,amount_pence,spent_on,note,card_label,created_at').eq('household_id',h.id).order('created_at',{ascending:false}).limit(200)]);
+ const [bs,es]=await Promise.all([client.from('family_budget_state').select('budget_data').eq('household_id',h.id).maybeSingle(),client.from('family_expense_entries').select('id,envelope_key,amount_pence,cash_pence,card_pence,spent_on,note,card_label,created_at').eq('household_id',h.id).order('created_at',{ascending:false}).limit(200)]);
  if(bs.error)throw bs.error;if(es.error)throw es.error;
  baseBudget=cleanJson(bs.data?.budget_data)?bs.data.budget_data:null;expenses=es.data||[];draw();
 }
@@ -96,13 +102,21 @@ const current=await client.from('family_budget_state').select('revision').eq('ho
 if(!confirm('متأكد من نسخ ميزانية '+b.active+' إلى السحابة؟ هذه عملية واحدة ولن تمس النسخة الموجودة على موبايلك.'))return;
 const {error}=await client.from('family_budget_state').insert({household_id:home.id,budget_data:b,updated_by:person.id});if(error)throw error;await refresh();note('تم نسخ الميزانية بنجاح. راجع أرصدة الأظرف قبل تسجيل المصاريف.')});
 $('record').onclick=()=>act($('record'),async()=>{
-if(!home||!baseBudget)throw Error('لا توجد ميزانية مشتركة بعد');
-const raw=$('sum').value.trim();if(!/^\d+(?:[.,]\d{1,2})?$/.test(raw))throw Error('أدخل مبلغاً موجباً مثل 12.50');
-const p=Math.round(Number(raw.replace(',','.'))*100),date=$('spent').value;
-if(!Number.isSafeInteger(p)||p<=0||p>100000000||!/^\d{4}-\d{2}-\d{2}$/.test(date))throw Error('مبلغ أو تاريخ غير صحيح');
-const envelope_key=$('envelope').value,n=$('note').value.trim(),card=$('card').value;if(!n)throw Error('اكتب وصفاً للمشتريات');if(!['كارت أحمد','كارت رنين','كارت آيات'].includes(card))throw Error('يجب اختيار الكارت الذي استُخدم للدفع قبل الحفظ');
-if(!confirm('تسجيل '+money(p)+' من ظرف '+$('envelope').selectedOptions[0].textContent+' بواسطة '+card+'؟'))return;
-const {error}=await client.from('family_expense_entries').insert({household_id:home.id,user_id:person.id,envelope_key,amount_pence:p,spent_on:date,note:n,card_label:card});if(error)throw error;$('sum').value='';$('note').value='';$('card').value='';await refresh();note('تم حفظ المصروف بالسحابة. يظهر الآن على أي موبايل مسجل بالعائلة.')});
+ if(!home||!baseBudget)throw Error('لا توجد ميزانية مشتركة بعد');
+ const cash=optionalPence($('cashPay').value),cardPay=optionalPence($('cardPay').value),date=$('spent').value;
+ if(cash===null||cardPay===null||cash+cardPay<=0||cash+cardPay>100000000)throw Error('أدخل المبلغ كاش والكارت بصورة صحيحة؛ المجموع لازم يكون أكبر من صفر');
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||new Date(date).toISOString().slice(0,10)!==date)throw Error('تاريخ غير صحيح');
+ const envelope_key=$('envelope').value,n=$('note').value.trim(),card=$('card').value;
+ if(!n)throw Error('اكتب وصفاً للمشتريات');
+ if(!['كارت أحمد','كارت رنين','كارت آيات','نقداً فقط'].includes(card))throw Error('اختَر طريقة الدفع');
+ if(cardPay>0&&card==='نقداً فقط')throw Error('عند الدفع بالكارت، اختَر اسم الكارت المستخدم');
+ if(cardPay===0&&card!=='نقداً فقط')throw Error('إذا المصروف كله كاش، اختَر «نقداً فقط»');
+ if(!confirm('تسجيل '+money(cash+cardPay)+' من ظرف '+$('envelope').selectedOptions[0].textContent+'\nكاش: '+money(cash)+' · كارت: '+money(cardPay)+'\nطريقة الدفع: '+card+'؟'))return;
+ const {error}=await client.from('family_expense_entries').insert({household_id:home.id,user_id:person.id,envelope_key,amount_pence:cash+cardPay,cash_pence:cash,card_pence:cardPay,spent_on:date,note:n,card_label:card});
+ if(error)throw error;
+ $('cashPay').value='0';$('cardPay').value='0';$('note').value='';$('card').value='';refreshPurchaseTotal();await refresh();
+ note('تم حفظ المصروف في السحابة. ينتقل لدفتر أحمد عند فتحه ومزامنته، ولا يُسجَّل مرتين.');
+});
 $('refresh').onclick=()=>act($('refresh'),async()=>{await refresh();note('تم تحديث سجل العائلة')});
-(async()=>{try{if(!window.supabase?.createClient)throw Error('تعذّر تحميل مكتبة الاتصال. تأكد من الإنترنت');client=window.supabase.createClient(SUPA_URL,SUPA_PUBLIC_KEY);$('spent').value=today();await refresh()}catch(e){handle(e)}})();
+(async()=>{try{if(!window.supabase?.createClient)throw Error('تعذّر تحميل مكتبة الاتصال. تأكد من الإنترنت');client=window.supabase.createClient(SUPA_URL,SUPA_PUBLIC_KEY);$('spent').value=today();refreshPurchaseTotal();await refresh()}catch(e){handle(e)}})();
 </script></body></html>
