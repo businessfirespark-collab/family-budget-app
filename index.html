@@ -14,7 +14,7 @@
 <section><h2>تسجيل حركة</h2><form id="transactionForm"><div class="formgrid"><div class="field"><label for="type">نوع الحركة</label><select id="type"><option value="expense">مصروف</option><option value="income">إضافة إلى الظرف</option><option value="transfer">نقل بين ظرفين</option></select></div><div class="field"><label for="category">الظرف</label><select id="category"></select></div><div class="field hide" id="toWrap"><label for="to">إلى الظرف</label><select id="to"></select></div><div class="field hide" id="amountWrap"><label for="amount">المبلغ (£)</label><input id="amount" type="text" inputmode="decimal" placeholder="مثلاً 12.50 أو 12,50"></div><div class="field" id="cashWrap"><label for="cashAmount">المدفوع كاش (£)</label><input id="cashAmount" inputmode="decimal" placeholder="40.00"></div><div class="field" id="cardWrap"><label for="splitCardAmount">المدفوع بالكارت (£)</label><input id="splitCardAmount" inputmode="decimal" placeholder="0.29"></div><div class="field wide" id="splitTotalWrap"><p class="notice" id="splitTotal">مجموع الفاتورة: £0.00</p></div><div class="field wide hide" id="transferNote"><p class="notice">النقل يخصم من الرصيد المتاح للظرف الأول ويضيفه إلى الثاني، ولا يغيّر المخصص الأصلي لأي ظرف أو إجمالي الميزانية. يبقى مسجلاً في سجل الحركات ويمكن تعديله ما دامت الدورة مفتوحة.</p></div><div class="field"><label for="date">التاريخ</label><input id="date" type="date" required><small class="muted">يسمح بأي تاريخ، وتبقى الحركة ضمن دورة الميزانية المفتوحة.</small></div><div class="field wide"><label for="note">وصف الحركة (اختياري)</label><input id="note" maxlength="160" placeholder="مثلاً تسوق / مطعم / بنزين"></div></div><div class="actions"><button class="primary" id="saveTransaction" type="submit">حفظ الحركة</button><button type="button" id="clearForm">تفريغ الحقول</button><button class="hide" type="button" id="cancelEdit">إلغاء التعديل</button></div><p id="editNotice" class="muted hide">أنت الآن تعدّل حركة مسجلة، ولن تتكرر عند الحفظ.</p></form></section>
 <section><h2>💳 مستحقات الكارت <span id="cardDebtTotal" style="color:#ab443b;direction:ltr;display:inline-block">−£0.00</span></h2><p class="muted">يُجمع مبلغ الكارت خلال الشهر، ولا تؤشر «تمت التسوية» إلا في مراجعة نهاية الشهر وبعد إيداع المبلغ في البنك فعلياً. لا تكرار للخصم من الظرف.</p><div class="actions"><button id="settlementReview" type="button">مراجعة تسوية الكارت بنهاية الشهر</button></div><p id="settlementNotice" class="muted"></p><div id="cardList"></div></section>
 <section><h2>سجل الحركات</h2><div class="formgrid"><div><label for="filter">عرض ظرف</label><select id="filter"><option value="all">كل الأظرف</option></select></div><div><label for="historyMonth">الشهر</label><select id="historyMonth"></select></div></div><div id="history" style="margin-top:10px"></div></section>
-<section><h2>🏦 البنك والفواتير</h2><p class="muted">الفواتير المدفوعة مباشرة من الحساب البنكي منفصلة عن أظرف £1,500. هذا سجل يدوي وليس رصيد البنك.</p><div class="hero"><div class="metric"><small>المدفوع</small><strong id="billPaid">£0.00</strong></div><div class="metric"><small>لم يُدفع</small><strong id="billPending">£0.00</strong></div><div class="metric"><small>الفواتير</small><strong id="billCount">0</strong></div></div><form id="billForm" style="margin-top:15px"><div class="formgrid"><div><label for="billName">اسم الفاتورة</label><input id="billName" placeholder="هاتف رنين — Lebara" maxlength="90" required></div><div><label for="billAmount">المبلغ (£)</label><input id="billAmount" inputmode="decimal" placeholder="9.00 أو 9,00" required></div><div><label for="billDate">التاريخ</label><input id="billDate" type="date" required><small class="muted">يمكن أن يختلف تاريخ الفاتورة عن شهر الميزانية المفتوح.</small></div><div><label for="billStatus">الحالة</label><select id="billStatus"><option value="paid">مدفوعة من البنك</option><option value="planned">مخططة ولم تُدفع بعد</option></select></div></div><div class="actions"><button type="submit" class="primary" id="billSave">حفظ الفاتورة</button><button type="button" class="hide" id="billCancel">إلغاء التعديل</button></div></form><div style="margin-top:14px"><label for="billMonth">عرض شهر</label><select id="billMonth"></select></div><div id="billList"></div><p class="muted">لا تُضاف الفواتير تلقائيًا للشهر التالي. ولا تسجل مشتريات الكارت الخاصة بالأظرف مرة ثانية هنا.</p></section><section><h2>مراجعة وإغلاق الشهر</h2><p class="muted">كل ظرف يحتفظ برصيده السابق، موجباً أو سالباً، ويُضاف فوقه مخصص الشهر الجديد. لا يوجد تحويل تلقائي لبواقي الأظرف إلى الاحتياط. احتفظ بمبلغ التسوية النقدية للكارت حتى تودعه فعلياً بالبنك. الإغلاق يُنشئ شهرًا جديدًا، ولا يحذف السجل.</p><div class="actions"><button id="closeMonth" class="primary" type="button">إغلاق الشهر وفتح التالي</button><button id="audit" type="button">مطابقة ظرف مع النقد</button></div></section>
+<section><h2>🏦 البنك والفواتير</h2><p class="muted">الفواتير المدفوعة مباشرة من الحساب البنكي منفصلة عن أظرف £1,500. هذا سجل يدوي وليس رصيد البنك.</p><div class="hero"><div class="metric"><small>المدفوع</small><strong id="billPaid">£0.00</strong></div><div class="metric"><small>لم يُدفع</small><strong id="billPending">£0.00</strong></div><div class="metric"><small>الفواتير</small><strong id="billCount">0</strong></div></div><form id="billForm" style="margin-top:15px"><div class="formgrid"><div><label for="billName">اسم الفاتورة</label><input id="billName" placeholder="هاتف رنين — Lebara" maxlength="90" required></div><div><label for="billAmount">المبلغ (£)</label><input id="billAmount" inputmode="decimal" placeholder="9.00 أو 9,00" required></div><div><label for="billDate">التاريخ</label><input id="billDate" type="date" required><small class="muted">يمكن أن يختلف تاريخ الفاتورة عن شهر الميزانية المفتوح.</small></div><div><label for="billStatus">الحالة</label><select id="billStatus"><option value="paid">مدفوعة من البنك</option><option value="planned">مخططة ولم تُدفع بعد</option></select></div></div><div class="actions"><button type="submit" class="primary" id="billSave">حفظ الفاتورة</button><button type="button" class="hide" id="billCancel">إلغاء التعديل</button></div></form><div style="border:1px solid #dce8e0;border-radius:12px;padding:12px;margin-top:16px"><h3>📄 مراجعة الفواتير من PDF</h3><p class="muted">ارفع كشفاً أو فاتورة PDF نصّية لمراجعة البنود المحتملة. لا يُحفظ أو يُرسل ملف PDF إلى الخادم، ولا تُضاف أي فاتورة تلقائياً. راجع البيانات بنفسك قبل الحفظ.</p><input type="file" id="billPdf" accept=".pdf,application/pdf"><div id="pdfReview" aria-live="polite"></div></div><div style="margin-top:14px"><label for="billMonth">عرض شهر</label><select id="billMonth"></select></div><div id="billList"></div><p class="muted">لا تُضاف الفواتير تلقائيًا للشهر التالي. ولا تسجل مشتريات الكارت الخاصة بالأظرف مرة ثانية هنا.</p></section><section><h2>مراجعة وإغلاق الشهر</h2><p class="muted">كل ظرف يحتفظ برصيده السابق، موجباً أو سالباً، ويُضاف فوقه مخصص الشهر الجديد. لا يوجد تحويل تلقائي لبواقي الأظرف إلى الاحتياط. احتفظ بمبلغ التسوية النقدية للكارت حتى تودعه فعلياً بالبنك. الإغلاق يُنشئ شهرًا جديدًا، ولا يحذف السجل.</p><div class="actions"><button id="closeMonth" class="primary" type="button">إغلاق الشهر وفتح التالي</button><button id="audit" type="button">مطابقة ظرف مع النقد</button></div></section>
 <section><h2>النسخ الاحتياطي والخصوصية</h2><div class="notice">البيانات تُحفظ محليًا ضمن عنوان التطبيق الثابت، ولا تُرسل إلى أي خادم. قد تضيع عند حذف بيانات الموقع أو تغيير الهاتف؛ لذلك احفظ نسخة احتياطية JSON باستمرار. لا توجد حماية بكلمة مرور داخل التطبيق. لا تفتح هذه النسخة من التنزيلات: ثبّتها عبر عنوان HTTPS.</div><div class="actions"><button type="button" id="backup">تنزيل نسخة احتياطية JSON</button><button type="button" id="csv">تصدير سجل CSV</button><button type="button" id="restoreBtn">استيراد نسخة احتياطية</button><input class="hide" type="file" id="restore" accept="application/json,.json"></div><p class="muted" id="storageStatus"></p><p class="muted" id="installStatus"></p></section>
 <footer>الأرقام بالجنيه الإسترليني — يعتمد النظام على التسجيل اليدوي وليس على حساب البنك.</footer>
 </main>
@@ -112,7 +112,91 @@ function renderBills(){
  }list.append(row)
  }
 }
-$$('billMonth').addEventListener('change',renderBills);
+$('billMonth').addEventListener('change',renderBills);
+
+const pdfLibraryUrl='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
+const pdfWorkerUrl='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+let pdfLibraryPromise=null;
+function loadPdfLibrary(){
+ if(window.pdfjsLib)return Promise.resolve(window.pdfjsLib);
+ if(!pdfLibraryPromise)pdfLibraryPromise=new Promise((resolve,reject)=>{
+  const script=document.createElement('script');script.src=pdfLibraryUrl;
+  script.onload=()=>window.pdfjsLib?resolve(window.pdfjsLib):reject(Error('تعذر تحميل قارئ PDF'));
+  script.onerror=()=>reject(Error('تعذر الاتصال بمكتبة PDF'));
+  document.head.append(script);
+ }).catch(e=>{pdfLibraryPromise=null;throw e});
+ return pdfLibraryPromise;
+}
+const billPatterns=[
+ [/E\.?ON|EON NEXT/i,'الكهرباء'],[/SAMSUNGFINANCE/i,'Samsung Finance'],
+ [/EXPERIAN/i,'Experian'],[/\bEE LIMITED\b/i,'EE'],
+ [/THE4THUTILITY|4THUTILITY/i,'الإنترنت'],[/LB OF BARNET/i,'Council Tax'],
+ [/LYCAMOBILE|LYCKA/i,'هاتف أيوته'],[/LEBARA/i,'هاتف رنين'],
+ [/VIRGIN ACTIVE/i,'Virgin Active'],[/EXPLORE LEARNING/i,'Explore Learning']
+];
+function pdfBillDate(line){
+ const m=line.match(/\b(\d{1,2})[\s/.-]+(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec|\d{1,2})[\s/.-]+(\d{2,4})\b/i);
+ if(!m)return null;
+ const month=/^\d+$/.test(m[2])?+m[2]:['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'].indexOf(m[2].toLowerCase())+1;
+ const year=+m[3]<100?2000+(+m[3]):+m[3];
+ const date=String(year).padStart(4,'0')+'-'+String(month).padStart(2,'0')+'-'+String(+m[1]).padStart(2,'0');
+ return validDate(date)?date:null;
+}
+function pdfTextRows(items){
+ const rows=[];
+ for(const item of items){
+  const value=(item.str||'').trim();if(!value)continue;
+  const y=Math.round(item.transform?.[5]||0),x=item.transform?.[4]||0;
+  let row=rows.find(r=>Math.abs(r.y-y)<3);
+  if(!row){row={y,parts:[]};rows.push(row)}
+  row.parts.push({x,value});
+ }
+ return rows.sort((a,b)=>b.y-a.y).map(row=>row.parts.sort((a,b)=>a.x-b.x).map(p=>p.value).join(' ').replace(/\s+/g,' '));
+}
+$('billPdf').addEventListener('change',async event=>{
+ const file=event.target.files?.[0];if(!file)return;
+ const host=$('pdfReview');host.replaceChildren();host.textContent='جاري فحص نص الملف على جهازك...';
+ try{
+  if(file.size>12*1024*1024)throw Error('حجم الملف يتجاوز 12 ميغابايت');
+  const pdfjs=await loadPdfLibrary();pdfjs.GlobalWorkerOptions.workerSrc=pdfWorkerUrl;
+  const pdf=await pdfjs.getDocument({data:new Uint8Array(await file.arrayBuffer())}).promise;
+  if(pdf.numPages>35)throw Error('الملف أطول من 35 صفحة');
+  const lines=[];
+  for(let i=1;i<=pdf.numPages;i++){const page=await pdf.getPage(i);lines.push(...pdfTextRows((await page.getTextContent()).items))}
+  host.replaceChildren();
+  const candidates=[];const seen=new Set();
+  for(const line of lines){
+   const match=billPatterns.find(([re])=>re.test(line));if(!match)continue;
+   const title=match[1],date=pdfBillDate(line);
+   const amounts=[...line.matchAll(/(?:£\s*)?\d{1,3}(?:,\d{3})*\.\d{2}\b/g)].map(m=>m[0].replace('£','').trim());
+   const cents=amounts.length===1?parseMoney(amounts[0]):null;
+   const key=title+'|'+line;if(seen.has(key))continue;seen.add(key);
+   candidates.push({title,date,cents,line:line.slice(0,200)});
+   if(candidates.length>=60)break;
+  }
+  host.append(el('p','muted','عدد الصفحات: '+pdf.numPages+' · البنود التي تحتاج مراجعة: '+candidates.length));
+  if(!candidates.length){host.append(el('p','muted','لم أجد بنود فواتير معروفة. إذا كان الملف صورة أو تنسيقه مختلفاً، أدخل الفاتورة يدوياً.'));return}
+  for(const c of candidates){
+   const row=el('div','tx'),body=el('div','txbody');
+   body.append(el('strong','',c.title+' · '+(c.cents===null?'المبلغ يحتاج تدقيقاً':money(c.cents))));
+   body.append(el('small','',(c.date||'التاريخ يحتاج تدقيقاً')+' · '+c.line));
+   const duplicate=(data.bankBills?.[data.active]||[]).some(b=>b.name===c.title&&c.cents!==null&&b.amount===c.cents);
+   if(duplicate)body.append(el('small','','تنبيه: قد تكون الفاتورة مسجلة مسبقاً.'));
+   const button=el('button','smallbtn','مراجعة في النموذج');button.type='button';
+   button.addEventListener('click',()=>{
+    if(data.months[data.active].closed){alert('الدورة مغلقة');return}
+    resetBill();$('billName').value=c.title;
+    $('billAmount').value=c.cents===null?'':(c.cents/100).toFixed(2);
+    $('billDate').value=c.date||today();
+    $('billStatus').value='paid';
+    $('billForm').scrollIntoView({behavior:'smooth',block:'center'});
+   });row.append(body,button);host.append(row);
+  }
+  host.append(el('p','muted','مهم: كشوف البنك قد تعرض مبلغ العملية والرصيد في السطر نفسه، لذلك لا يُستنتج المبلغ إذا تعددت الأرقام. تحقق من النسخة الأصلية ولا تسجّل مشتريات الأظرف مرة ثانية كفواتير.'));
+ }catch(error){host.textContent='تعذرت القراءة: '+(error.message||'خطأ PDF')+'. لا توجد أي تغييرات محفوظة.'}
+ finally{event.target.value=''}
+});
+
 $$('billForm').addEventListener('submit',ev=>{
  ev.preventDefault();if(data.months[data.active].closed){alert('الشهر مغلق');return}
  const name=$$('billName').value.trim(),amount=parseMoney($$('billAmount').value),date=$$('billDate').value,status=$$('billStatus').value;
