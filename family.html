@@ -32,6 +32,7 @@ button{font-weight:650}
 </div>
 <div id="budgets"></div>
 <h2>تسجيل شراء جديد</h2>
+<label for="actorName">المصروف لمنو؟</label><select id="actorName" required><option value="أحمد">أحمد</option><option value="رنين">رنين</option><option value="آيات">آيات</option><option value="كمولي">كمولي</option></select>
 <label>الظرف</label><select id="envelope"></select>
 <label for="cashPay">المدفوع كاش</label><div class="money-field"><span aria-hidden="true">£</span><input id="cashPay" inputmode="decimal" dir="ltr" lang="en-GB" placeholder="0.00" value="0"></div>
 <label for="cardPay">المدفوع بالكارت</label><div class="money-field"><span aria-hidden="true">£</span><input id="cardPay" inputmode="decimal" dir="ltr" lang="en-GB" placeholder="0.00" value="0"></div>
@@ -40,7 +41,7 @@ button{font-weight:650}
 <label for="card">الدفع بواسطة</label><select id="card" required><option value="" selected disabled>اختَر الكارت</option><option value="كارت أحمد">كارت أحمد</option><option value="كارت رنين">كارت رنين</option><option value="كارت آيات">كارت آيات</option><option value="نقداً فقط">نقداً فقط (بدون كارت)</option></select>
 <label for="calendarOpen">تاريخ الشراء 📅</label><input id="spent" type="hidden"><button id="calendarOpen" type="button" class="secondary date-open" aria-expanded="false" aria-controls="familyCalendar"><span id="chosenDate" dir="ltr">اختَر تاريخ الشراء</span><span aria-hidden="true">📅</span></button><div id="familyCalendar" class="family-calendar hidden" role="group" aria-label="رزنامة اختيار تاريخ الشراء"><div class="calendar-nav"><button type="button" class="secondary" id="calendarPrev" aria-label="الشهر السابق">‹</button><strong id="calendarTitle" dir="ltr"></strong><button type="button" class="secondary" id="calendarNext" aria-label="الشهر التالي">›</button></div><div class="calendar-days" id="calendarDays"></div><button type="button" class="secondary" id="calendarToday">اختيار اليوم</button></div><small class="muted">اختر اليوم من الرزنامة؛ كل الأرقام لاتينية 0–9.</small>
 <button id="record">تسجيل المصروف مرة واحدة</button>
-<h2>آخر عملية مسجلة</h2><div id="expenses" aria-live="polite"></div>
+<h2>آخر 5 عمليات مسجلة</h2><div id="expenses" aria-live="polite"></div>
 <button id="refresh" class="secondary">تحديث السجل والأرصدة</button>
 </section>
 <div id="notice" role="status" class="message"></div></main>
@@ -117,7 +118,7 @@ if(!b){const p=document.createElement('p');p.className='warning';p.textContent='
 $('record').disabled=false;const title=document.createElement('p');title.textContent='أرصدة الدورة '+b.active+' (تشمل المشتريات الجديدة هنا)';$('budgets').append(title);
 const active=b.months[b.active];for(const e of envs){let n=balanced(active,e[0]);for(const x of expenses)if(x.envelope_key===e[0]&&monthForDate(x.spent_on)===b.active&&!(b.syncIncludedIds||[]).includes(x.id))n-=x.amount_pence;const div=document.createElement('div');div.className='card';div.textContent=e[1]+' — '+money(n);$('budgets').append(div)}
 }
-$('expenses').replaceChildren();const x=expenses[0];if(x){const div=document.createElement('div');div.className='card';div.textContent=toDisplayDate(x.spent_on)+' · '+x.note+' · '+money(x.amount_pence)+' · كاش '+money(x.cash_pence||0)+' / كارت '+money(x.card_pence??x.amount_pence)+' · '+(envs.find(e=>e[0]===x.envelope_key)?.[1]||x.envelope_key)+(x.card_label?' · '+x.card_label:'');$('expenses').append(div)}else{$('expenses').textContent='لا توجد عمليات مسجلة بعد.'}
+$('expenses').replaceChildren();if(!expenses.length){$('expenses').textContent='لا توجد عمليات مسجلة بعد.'}else{for(const x of expenses.slice(0,5)){const div=document.createElement('div');div.className='card';const who=x.actor_name&&x.actor_name!=='غير محدد'?x.actor_name:(x.user_id===home.owner_id?'أحمد':'رنين');const top=document.createElement('strong');top.textContent='باسم: '+who;top.style.cssText='display:block;color:#151515;font-weight:750;margin-bottom:4px';div.append(top);const details=document.createElement('div');details.textContent=toDisplayDate(x.spent_on)+' · '+x.note+' · '+money(x.amount_pence)+' · كاش '+money(x.cash_pence||0)+' / كارت '+money(x.card_pence??x.amount_pence)+' · '+(envs.find(e=>e[0]===x.envelope_key)?.[1]||x.envelope_key)+(x.card_label?' · '+x.card_label:'');div.append(details);$('expenses').append(div)}}
 }
 async function refresh(){
  const userResult=await client.auth.getUser();person=userResult.data.user;show('authBox',!person);show('accountBox',!!person);
@@ -128,9 +129,9 @@ async function refresh(){
  let h=a.data?.[0],isOwner=!!h;
  if(!h){const member=await client.from('family_members').select('household_id').eq('user_id',person.id).limit(1);if(member.error)throw member.error;
  if(member.data?.length){const get=await client.from('family_households').select('id,name,owner_id').eq('id',member.data[0].household_id).single();if(get.error)throw get.error;h=get.data;isOwner=false}}
- home=h;owner=isOwner;show('setupBox',!h);show('familyBox',!!h);if(!h)return;
+ home=h;owner=isOwner;show('setupBox',!h);show('familyBox',!!h);if(!h)return;$('actorName').value=isOwner?'أحمد':'رنين';
  $('homeTitle').textContent=h.name;$('familyRole').textContent=isOwner?'أنت مدير ميزانية العائلة':'أنت عضو في ميزانية العائلة';show('ownerBox',isOwner);
- const [bs,es]=await Promise.all([client.from('family_budget_public').select('budget_data').eq('household_id',h.id).maybeSingle(),client.from('family_expense_entries').select('id,envelope_key,amount_pence,cash_pence,card_pence,spent_on,note,card_label,created_at').eq('household_id',h.id).order('created_at',{ascending:false}).limit(200)]);
+ const [bs,es]=await Promise.all([client.from('family_budget_public').select('budget_data').eq('household_id',h.id).maybeSingle(),client.from('family_expense_entries').select('id,user_id,actor_name,envelope_key,amount_pence,cash_pence,card_pence,spent_on,note,card_label,created_at').eq('household_id',h.id).order('created_at',{ascending:false}).limit(200)]);
  if(bs.error)throw bs.error;if(es.error)throw es.error;
  baseBudget=cleanJson(bs.data?.budget_data)?bs.data.budget_data:null;expenses=es.data||[];draw();
 }
@@ -153,13 +154,13 @@ $('record').onclick=()=>act($('record'),async()=>{
  const cash=optionalPence($('cashPay').value),cardPay=optionalPence($('cardPay').value),date=$('spent').value;
  if(cash===null||cardPay===null||cash+cardPay<=0||cash+cardPay>100000000)throw Error('أدخل المبلغ كاش والكارت بصورة صحيحة؛ المجموع لازم يكون أكبر من صفر');
  if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||!Number.isFinite(new Date(date+'T00:00:00Z').getTime())||new Date(date+'T00:00:00Z').toISOString().slice(0,10)!==date)throw Error('اختَر تاريخاً صحيحاً من الرزنامة');
- const envelope_key=$('envelope').value,n=$('note').value.trim(),card=$('card').value;
+ const envelope_key=$('envelope').value,n=$('note').value.trim(),card=$('card').value,actor=$('actorName').value;if(!['أحمد','رنين','آيات','كمولي'].includes(actor))throw Error('اختَر صاحب المصروف');
  if(!n)throw Error('اكتب وصفاً للمشتريات');
  if(!['كارت أحمد','كارت رنين','كارت آيات','نقداً فقط'].includes(card))throw Error('اختَر طريقة الدفع');
  if(cardPay>0&&card==='نقداً فقط')throw Error('عند الدفع بالكارت، اختَر اسم الكارت المستخدم');
  if(cardPay===0&&card!=='نقداً فقط')throw Error('إذا المصروف كله كاش، اختَر «نقداً فقط»');
- if(!confirm('تسجيل '+money(cash+cardPay)+' من ظرف '+$('envelope').selectedOptions[0].textContent+'\nكاش: '+money(cash)+' · كارت: '+money(cardPay)+'\nطريقة الدفع: '+card+'؟'))return;
- const {error}=await client.from('family_expense_entries').insert({household_id:home.id,user_id:person.id,envelope_key,amount_pence:cash+cardPay,cash_pence:cash,card_pence:cardPay,spent_on:date,note:n,card_label:card});
+ if(!confirm('تسجيل '+money(cash+cardPay)+' من ظرف '+$('envelope').selectedOptions[0].textContent+'\nكاش: '+money(cash)+' · كارت: '+money(cardPay)+'\nطريقة الدفع: '+card+'\nصاحب المصروف: '+actor+'؟'))return;
+ const {error}=await client.from('family_expense_entries').insert({household_id:home.id,user_id:person.id,envelope_key,amount_pence:cash+cardPay,cash_pence:cash,card_pence:cardPay,spent_on:date,note:n,card_label:card,actor_name:actor});
  if(error)throw error;
  $('cashPay').value='0';$('cardPay').value='0';$('note').value='';$('card').value='';refreshPurchaseTotal();await refresh();
  note('تم تسجيل العملية بنجاح ✅');
