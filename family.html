@@ -1,7 +1,24 @@
 <!doctype html>
 <html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#16392f"><title>ميزانية العائلة المشتركة — تجربة</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#f2f6f3;color:#17332e;font:16px system-ui,Tahoma,sans-serif}header{background:#164b3a;color:white;padding:20px 16px}main{max-width:700px;margin:auto;padding:16px}section{padding:16px;background:white;border:1px solid #dce8df;border-radius:16px;margin-bottom:15px}h1{font-size:1.3rem;margin:0 0 7px}h2{font-size:1.05rem}input,select,button{font:inherit;padding:12px;border-radius:10px;border:1px solid #b8cec1;max-width:100%}input,select{display:block;width:100%;margin:6px 0 12px}button{background:#216e52;color:#fff;cursor:pointer;margin:4px 0}button.secondary{background:white;color:#216e52}button:disabled{opacity:.6}label{font-weight:650}p,small{line-height:1.75}.muted{color:#587269}.warning{padding:12px;background:#fff6e2;border-radius:10px}.hidden{display:none!important}.row{display:flex;gap:9px;flex-wrap:wrap;align-items:center}.card{padding:12px 0;border-bottom:1px solid #e7eee8}.total{font-weight:750;font-size:1.2rem;direction:ltr;display:inline-block}.message{white-space:pre-wrap;line-height:1.7;margin:12px 0}.success{color:#176444}.error{color:#a33b35}.key{direction:ltr;word-break:break-all;display:block;background:#f5f7f6;padding:9px;border-radius:8px}a{color:#1d644c}fieldset{border:1px solid #dde8df;border-radius:12px}legend{font-weight:700}</style></head>
+*{box-sizing:border-box}body{margin:0;background:#f2f6f3;color:#17332e;font:16px system-ui,Tahoma,sans-serif}header{background:#164b3a;color:white;padding:20px 16px}main{max-width:700px;margin:auto;padding:16px}section{padding:16px;background:white;border:1px solid #dce8df;border-radius:16px;margin-bottom:15px}h1{font-size:1.3rem;margin:0 0 7px}h2{font-size:1.05rem}input,select,button{font:inherit;padding:12px;border-radius:10px;border:1px solid #b8cec1;max-width:100%}input,select{display:block;width:100%;margin:6px 0 12px}button{background:#216e52;color:#fff;cursor:pointer;margin:4px 0}button.secondary{background:white;color:#216e52}button:disabled{opacity:.6}label{font-weight:650}p,small{line-height:1.75}.muted{color:#587269}.warning{padding:12px;background:#fff6e2;border-radius:10px}.hidden{display:none!important}.row{display:flex;gap:9px;flex-wrap:wrap;align-items:center}.card{padding:12px 0;border-bottom:1px solid #e7eee8}.total{font-weight:750;font-size:1.2rem;direction:ltr;display:inline-block}.message{white-space:pre-wrap;line-height:1.7;margin:12px 0}.success{color:#176444}.error{color:#a33b35}.key{direction:ltr;word-break:break-all;display:block;background:#f5f7f6;padding:9px;border-radius:8px}a{color:#1d644c}fieldset{border:1px solid #dde8df;border-radius:12px}legend{font-weight:700}
+/* تسلسل واضح للنصوص على شاشات الهاتف */
+body{color:#252525;font-weight:400}
+h2,h3,legend,section label,section strong{color:#151515;font-weight:750}
+h2{font-size:1.12rem;line-height:1.6}
+section p,section small,section .card,section .message,section .warning{color:#292929;font-weight:400}
+section .muted{color:#505050;font-weight:400}
+section .warning strong{color:#151515;font-weight:750}
+input,select{color:#252525;font-weight:400;background:#fff}
+input::placeholder{color:#777;font-weight:400}
+#homeTitle{color:#151515;font-weight:800}
+#budgets .card,#expenses .card{font-weight:400;color:#272727;line-height:1.7}
+#familyRole{color:#4e4e4e;font-weight:400}
+#signedAs{color:#151515;font-weight:750}
+header,header h1,header small{color:#fff}
+header small{font-weight:400}
+button{font-weight:650}
+</style></head>
 <body><header><h1>🗂️ ميزانية العائلة المشتركة</h1><small>نسخة اختبارية مستقلة — النسخة الأساسية وسجلاتها لم تتغير</small></header><main>
 <section class="warning"><strong>قبل البداية:</strong> هذه صفحة تجريبية منفصلة. لا تشارك كلمة المرور، ولا ترفع نسخة الميزانية إلا بعد الدخول بحسابك والتأكد أن العائلة تحت إدارتك. لا تُحذف أي بيانات من برنامج الأظرف الأصلي. <a href="./index.html">فتح البرنامج الأصلي</a>.</section>
 <section id="authBox"><h2>تسجيل الدخول</h2><label>البريد الإلكتروني</label><input id="email" type="email" autocomplete="email"><label>كلمة مرور خاصة بهذا البرنامج (8 أحرف على الأقل)</label><input id="password" type="password" autocomplete="new-password" minlength="8"><div class="row"><button id="login">دخول</button><button id="signup" class="secondary">إنشاء حساب</button></div><small>إذا أنشأت حساباً، قد تحتاج تأكيده من رسالة بريد إلكتروني. لا تستخدم كلمة مرور Supabase الإدارية.</small></section>
