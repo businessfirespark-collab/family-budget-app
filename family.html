@@ -17,7 +17,7 @@
 <label>الظرف</label><select id="envelope"></select>
 <label>المبلغ بالجنيه</label><input id="sum" inputmode="decimal" placeholder="12.50">
 <label>المحل أو الملاحظة</label><input id="note" maxlength="500" placeholder="Tesco">
-<label>من أي كارت؟ (اختياري)</label><input id="card" maxlength="100" placeholder="كارت رنين">
+<label for="card">من أي كارت؟ (إجباري)</label><select id="card" required><option value="" selected disabled>اختَر الكارت المستخدم بالدفع</option><option value="كارت أحمد">كارت أحمد</option><option value="كارت رنين">كارت رنين</option><option value="كارت آيات">كارت آيات</option></select>
 <label>تاريخ الشراء</label><input id="spent" type="date">
 <button id="record">تسجيل المصروف مرة واحدة</button>
 <h2>مشتريات العائلة الجديدة</h2><div id="expenses"></div>
@@ -83,9 +83,9 @@ if(!home||!baseBudget)throw Error('لا توجد ميزانية مشتركة ب�
 const raw=$('sum').value.trim();if(!/^\d+(?:[.,]\d{1,2})?$/.test(raw))throw Error('أدخل مبلغاً موجباً مثل 12.50');
 const p=Math.round(Number(raw.replace(',','.'))*100),date=$('spent').value;
 if(!Number.isSafeInteger(p)||p<=0||p>100000000||!/^\d{4}-\d{2}-\d{2}$/.test(date))throw Error('مبلغ أو تاريخ غير صحيح');
-const envelope_key=$('envelope').value,n=$('note').value.trim();if(!n)throw Error('اكتب وصفاً للمشتريات');
-if(!confirm('تسجيل '+money(p)+' من ظرف '+$('envelope').selectedOptions[0].textContent+'؟'))return;
-const {error}=await client.from('family_expense_entries').insert({household_id:home.id,user_id:person.id,envelope_key,amount_pence:p,spent_on:date,note:n,card_label:$('card').value.trim()});if(error)throw error;$('sum').value='';$('note').value='';await refresh();note('تم حفظ المصروف بالسحابة. يظهر الآن على أي موبايل مسجل بالعائلة.')});
+const envelope_key=$('envelope').value,n=$('note').value.trim(),card=$('card').value;if(!n)throw Error('اكتب وصفاً للمشتريات');if(!['كارت أحمد','كارت رنين','كارت آيات'].includes(card))throw Error('يجب اختيار الكارت الذي استُخدم للدفع قبل الحفظ');
+if(!confirm('تسجيل '+money(p)+' من ظرف '+$('envelope').selectedOptions[0].textContent+' بواسطة '+card+'؟'))return;
+const {error}=await client.from('family_expense_entries').insert({household_id:home.id,user_id:person.id,envelope_key,amount_pence:p,spent_on:date,note:n,card_label:card});if(error)throw error;$('sum').value='';$('note').value='';$('card').value='';await refresh();note('تم حفظ المصروف بالسحابة. يظهر الآن على أي موبايل مسجل بالعائلة.')});
 $('refresh').onclick=()=>act($('refresh'),async()=>{await refresh();note('تم تحديث سجل العائلة')});
 (async()=>{try{if(!window.supabase?.createClient)throw Error('تعذّر تحميل مكتبة الاتصال. تأكد من الإنترنت');client=window.supabase.createClient(SUPA_URL,SUPA_PUBLIC_KEY);$('spent').value=today();await refresh()}catch(e){handle(e)}})();
 </script></body></html>
