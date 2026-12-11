@@ -19,7 +19,7 @@ header,header h1,header small{color:#fff}
 header small{font-weight:400}
 button{font-weight:650}
 </style></head>
-<body><header><h1>🗂️ ميزانية العائلة المشتركة</h1><small>نسخة اختبارية مستقلة — تحديث 13 · النسخة الأساسية وسجلاتها لم تتغير</small></header><main>
+<body><header><h1>🗂️ ميزانية العائلة المشتركة</h1><small>النسخة المشتركة · تحديث المزامنة والكاش والكارت 18 · سجلات الدفتر الأصلي محفوظة</small><div style="margin-top:10px"><button type="button" id="forceAppUpdate" style="background:white;color:#164b3a;border-color:#e8f0ec;font-size:.85rem;padding:8px 12px">تحديث البرنامج إلى آخر نسخة</button></div></header><main>
 <section class="warning"><strong>قبل البداية:</strong> هذه صفحة تجريبية منفصلة. لا تشارك كلمة المرور، ولا ترفع نسخة الميزانية إلا بعد الدخول بحسابك والتأكد أن العائلة تحت إدارتك. لا تُحذف أي بيانات من برنامج الأظرف الأصلي. <a href="./index.html">فتح البرنامج الأصلي</a>.</section>
 <section id="authBox"><h2>تسجيل الدخول</h2><label>البريد الإلكتروني</label><input id="email" type="email" autocomplete="email"><label>كلمة مرور خاصة بهذا البرنامج (8 أحرف على الأقل)</label><input id="password" type="password" autocomplete="new-password" minlength="8"><div class="row"><button id="login">دخول</button><button id="signup" class="secondary">إنشاء حساب</button></div><small>إذا أنشأت حساباً، قد تحتاج تأكيده من رسالة بريد إلكتروني. لا تستخدم كلمة مرور Supabase الإدارية.</small></section>
 <section id="accountBox" class="hidden"><div class="row"><strong id="signedAs"></strong><button id="logout" class="secondary">خروج</button></div><p>معرّف حسابك (لإضافتك إلى العائلة بعد التسجيل):</p><code id="userCode" class="key"></code><button id="copyId" class="secondary">نسخ المعرّف</button></section>
@@ -126,5 +126,6 @@ $('record').onclick=()=>act($('record'),async()=>{
  note('تم تسجيل العملية بنجاح ✅');
 });
 $('refresh').onclick=()=>act($('refresh'),async()=>{await refresh();note('تم تحديث سجل العائلة')});
+$('forceAppUpdate').addEventListener('click',()=>{const u=new URL(location.href);u.searchParams.set('v','shared-18-'+Date.now());location.replace(u.href)});
 (async()=>{try{if(!window.supabase?.createClient)throw Error('تعذّر تحميل مكتبة الاتصال. تأكد من الإنترنت');client=window.supabase.createClient(SUPA_URL,SUPA_PUBLIC_KEY);$('spent').value=today();refreshPurchaseTotal();await refresh()}catch(e){handle(e)}})();
 </script></body></html>
