@@ -3,7 +3,7 @@
  const elById=id=>document.getElementById(id);
  const URL='https://cnwsmszsgumhdoydntyq.supabase.co';
  const KEY='sb_publishable_4A8GmllwDZD3UoGKulTeLA_0jLtA4tr';
- let client=null,ownerId=null,householdId=null,busy=false,lastSuccess=0;
+ let client=null,ownerId=null,householdId=null,busy=false,lastSuccess=0,lastPublished='';
  const status=text=>{elById('syncStatus').textContent=text};
  const cashLabel=v=>money(v);
  function importedIds(){return new Set(Object.values(data.months).flatMap(m=>m.entries.filter(x=>x.familyExpenseId).map(x=>x.familyExpenseId)))}
@@ -47,6 +47,24 @@
   elById('syncLogin').classList.add('hide');elById('syncSignOut').classList.remove('hide');
   return true;
  }
+ function publicBudgetSnapshot(){
+  const months={};
+  for(const [key,m] of Object.entries(data.months)){
+   months[key]={start:balance(m),carry:{},entries:[],closed:!!m.closed,
+    cycleStart:m.cycleStart||null,cycleEnd:m.cycleEnd||null};
+  }
+  const ids=[...importedIds()].sort();
+  return {version:2,envs:data.envs,active:data.active,months,syncIncludedIds:ids};
+ }
+ async function publishBalances(){
+  if(!client||!ownerId||!householdId)return false;
+  const snapshot=publicBudgetSnapshot(),encoded=JSON.stringify(snapshot);
+  if(encoded===lastPublished)return true;
+  const {error}=await client.from('family_budget_public')
+   .upsert({household_id:householdId,budget_data:snapshot,updated_by:ownerId,updated_at:new Date().toISOString()},{onConflict:'household_id'});
+  if(error)throw error;
+  lastPublished=encoded;return true;
+ }
  async function sync(silent=false){
   if(!client||busy)return false;
   busy=true;elById('syncNow').disabled=true;
@@ -65,7 +83,7 @@
     ||!Number.isSafeInteger(x.card_pence)||x.card_pence<0
     ||x.cash_pence+x.card_pence!==x.amount_pence);
    if(bad.length)throw Error('يوجد '+bad.length+' مصروف غير مكتمل، لذلك لم نُغيّر الأرصدة.');
-   if(!pending.length){lastSuccess=Date.now();status('المزامنة تعمل ✅ لا توجد مشتريات جديدة · آخر فحص '+new Date().toLocaleTimeString('ar-GB'));return true}
+   if(!pending.length){await publishBalances();lastSuccess=Date.now();status('المزامنة تعمل ✅ لا توجد مشتريات جديدة · آخر فحص '+new Date().toLocaleTimeString('ar-GB'));return true}
    const month=data.months[data.active];
    if(!month||month.closed)throw Error('الدورة الحالية مغلقة؛ لا يمكن تسجيل مصاريف جديدة.');
    if(editEntry!==null)throw Error('أكمل تعديل المصروف الحالي أولاً ثم أعد المزامنة.');
@@ -76,11 +94,15 @@
     date:x.spent_on,note:String(x.note||'شراء عائلي').slice(0,160),
     familyExpenseId:x.id,bankMatched:x.card_pence===0
    }));
+   const suspected=pending.filter(x=>month.entries.some(t=>!t.familyExpenseId&&t.type==='expense'
+    &&t.category===x.envelope_key&&t.date===x.spent_on&&t.amount===x.amount_pence
+    &&String(t.note||'').trim().toLowerCase()===String(x.note||'').trim().toLowerCase()));
+   if(suspected.length)throw Error('توجد '+suspected.length+' عملية شبيهة بمشتريات مسجلة يدوياً؛ راجعها قبل مزامنتها كي لا يصير خصم مزدوج.');
    const proposed=[...month.entries,...batch];
    if(!validEntries({...month,entries:proposed}))throw Error('لم تنجح المطابقة الحسابية قبل الترحيل.');
    const original=month.entries;month.entries=proposed;
    if(!save()){month.entries=original;throw Error('فشل حفظ النسخة المحلية؛ لم نعتمد المزامنة.')}
-   lastSuccess=Date.now();render();
+   await publishBalances();lastSuccess=Date.now();render();
    status('تم استيراد '+pending.length+' عملية جديدة ✅ بدون تكرار. راجع مشتريات الكارت مع كشف البنك قبل إغلاق الدورة.');
    return true;
   }catch(e){
@@ -112,6 +134,13 @@
  client=window.supabase.createClient(URL,KEY);
  owner().then(ok=>{if(ok)sync(true)}).catch(e=>status('لم يكتمل الاتصال: '+e.message));
  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&ownerId)sync(true)});
+ // بعد نجاح إغلاق الدورة الأساسية يُنشر للأعضاء فقط ملخص الأظرف الخالي من الفواتير والتفاصيل الخاصة.
+ let observedCycle=data.active;
+ elById('closeMonth').addEventListener('click',()=>{
+  if(data.active!==observedCycle){observedCycle=data.active;publishBalances()
+   .then(()=>{status('نُشرت أرصدة الدورة الجديدة للعائلة ✅')})
+   .catch(e=>status('أُغلقت الدورة محلياً لكن تعذّر تحديث الأرصدة المشتركة: '+e.message+'؛ جرّب «مزامنة الآن».'))}
+ });
  setInterval(()=>{if(!document.hidden&&ownerId)sync(true)},45000);
  bankReview();
 })();
