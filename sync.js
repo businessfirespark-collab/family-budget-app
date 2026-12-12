@@ -65,51 +65,166 @@
   if(error)throw error;
   lastPublished=encoded;return true;
  }
+
+ function makeLedgerEntry(x,previous=null){
+  const sameCard=previous&&previous.cardAmount===x.card_pence
+   &&previous.cardLabel===(x.card_label||'')
+   &&previous.date===x.spent_on;
+  const matched=x.card_pence===0||!!(sameCard&&previous.bankMatched);
+  return {
+   type:'expense',category:x.envelope_key,to:null,amount:x.amount_pence,
+   cashAmount:x.cash_pence,cardAmount:x.card_pence,
+   cardPending:false,cardSettled:false,cardLabel:x.card_label||'',
+   date:x.spent_on,note:String(x.note||'شراء عائلي').slice(0,160),
+   actorName:x.actor_name||'غير محدد',familyExpenseId:x.id,
+   bankMatched:matched,bankMatchedDate:matched&&sameCard?previous.bankMatchedDate:null
+  };
+ }
+ function sameLedgerEntry(a,b){
+  return ['category','amount','cashAmount','cardAmount','cardLabel','date','note','actorName','bankMatched']
+   .every(k=>a[k]===b[k]);
+ }
  async function sync(silent=false){
   if(!client||busy)return false;
   busy=true;elById('syncNow').disabled=true;
   try{
    if(!(await owner()))return false;
    const {data:rows,error}=await client.from('family_expense_entries')
-    .select('id,envelope_key,amount_pence,cash_pence,card_pence,spent_on,note,card_label,created_at')
+    .select('id,envelope_key,amount_pence,cash_pence,card_pence,spent_on,note,card_label,actor_name,created_at,updated_at,deleted_at')
     .eq('household_id',householdId).order('created_at',{ascending:true}).limit(1000);
    if(error)throw error;
-   if(rows.length===1000)throw Error('العدد كبير ولا يمكن ضمان جلب كل العمليات؛ يلزم ترحيل مرحلي آمن.');
-   const known=importedIds(),pending=rows.filter(x=>!known.has(x.id));
-   const bad=pending.filter(x=>!/^[0-9a-f-]{36}$/i.test(x.id)
-    ||!validDate(x.spent_on)||!data.envs.some(e=>e[0]===x.envelope_key)
+   if(rows.length===1000)throw Error('وصل السجل إلى حد المراجعة 1000؛ يلزم تقسيم الاستيراد قبل المتابعة.');
+   const bad=rows.filter(x=>!x.deleted_at&&(
+    !/^[0-9a-f-]{36}$/i.test(x.id)||!validDate(x.spent_on)
+    ||!data.envs.some(e=>e[0]===x.envelope_key)
     ||!Number.isSafeInteger(x.amount_pence)||x.amount_pence<=0
     ||!Number.isSafeInteger(x.cash_pence)||x.cash_pence<0
     ||!Number.isSafeInteger(x.card_pence)||x.card_pence<0
-    ||x.cash_pence+x.card_pence!==x.amount_pence);
-   if(bad.length)throw Error('يوجد '+bad.length+' مصروف غير مكتمل، لذلك لم نُغيّر الأرصدة.');
-   if(!pending.length){await publishBalances();lastSuccess=Date.now();status('المزامنة تعمل ✅ لا توجد مشتريات جديدة · آخر فحص '+new Date().toLocaleTimeString('ar-GB'));return true}
-   const month=data.months[data.active];
-   if(!month||month.closed)throw Error('الدورة الحالية مغلقة؛ لا يمكن تسجيل مصاريف جديدة.');
-   if(editEntry!==null)throw Error('أكمل تعديل المصروف الحالي أولاً ثم أعد المزامنة.');
-   const batch=pending.map(x=>({
-    type:'expense',category:x.envelope_key,to:null,amount:x.amount_pence,
-    cashAmount:x.cash_pence,cardAmount:x.card_pence,
-    cardPending:false,cardSettled:false,cardLabel:x.card_label||'',
-    date:x.spent_on,note:String(x.note||'شراء عائلي').slice(0,160),
-    familyExpenseId:x.id,bankMatched:x.card_pence===0
-   }));
-   const suspected=pending.filter(x=>month.entries.some(t=>!t.familyExpenseId&&t.type==='expense'
-    &&t.category===x.envelope_key&&t.date===x.spent_on&&t.amount===x.amount_pence
-    &&String(t.note||'').trim().toLowerCase()===String(x.note||'').trim().toLowerCase()));
-   if(suspected.length)throw Error('توجد '+suspected.length+' عملية شبيهة بمشتريات مسجلة يدوياً؛ راجعها قبل مزامنتها كي لا يصير خصم مزدوج.');
-   const proposed=[...month.entries,...batch];
-   if(!validEntries({...month,entries:proposed}))throw Error('لم تنجح المطابقة الحسابية قبل الترحيل.');
-   const original=month.entries;month.entries=proposed;
-   if(!save()){month.entries=original;throw Error('فشل حفظ النسخة المحلية؛ لم نعتمد المزامنة.')}
-   await publishBalances();lastSuccess=Date.now();render();
-   status('تم استيراد '+pending.length+' عملية جديدة ✅ بدون تكرار. راجع مشتريات الكارت مع كشف البنك قبل إغلاق الدورة.');
+    ||x.cash_pence+x.card_pence!==x.amount_pence));
+   if(bad.length)throw Error('هناك '+bad.length+' عملية غير صالحة؛ لم تتغير الأرصدة.');
+   if(editEntry!==null)throw Error('أنهِ تعديل المصروف المحلي الحالي أولاً.');
+   const changes=[];
+   const existing=new Map();
+   for(const [key,m] of Object.entries(data.months)){
+    m.entries.forEach((t,index)=>{if(t.familyExpenseId)existing.set(t.familyExpenseId,{key,m,index,t})});
+   }
+   const current=data.months[data.active];
+   for(const x of rows){
+    const found=existing.get(x.id);
+    if(x.deleted_at){
+     if(found){if(found.m.closed)throw Error('عملية أُلغيَت في دورة مغلقة؛ يلزم مراجعة يدوية');
+      changes.push({kind:'remove',found})}
+     continue;
+    }
+    if(found){
+     const updated=makeLedgerEntry(x,found.t);
+     if(!sameLedgerEntry(updated,found.t)){
+      if(found.m.closed)throw Error('تغيير مصروف في دورة مغلقة؛ يلزم مراجعة يدوية');
+      if(found.t.cardSettled||(found.t.cardAmount>0&&found.t.bankMatched))
+       throw Error('تغيير عملية تمت تسويتها أو مطابقتها؛ يلزم مراجعة يدوية');
+      changes.push({kind:'update',found,entry:updated});
+     }
+    }else{
+     if(!current||current.closed)throw Error('الدورة الحالية مغلقة؛ لا يمكن إدخال مصاريف جديدة');
+     const duplicate=current.entries.some(t=>!t.familyExpenseId&&t.type==='expense'
+      &&t.category===x.envelope_key&&t.date===x.spent_on&&t.amount===x.amount_pence
+      &&String(t.note||'').trim().toLowerCase()===String(x.note||'').trim().toLowerCase());
+     if(duplicate)throw Error('مصروف يشبه عملية محلية مسجلة يدوياً؛ راجعه قبل مزامنته.');
+     changes.push({kind:'add',entry:makeLedgerEntry(x)});
+    }
+   }
+   if(!changes.length){
+    await publishBalances();lastSuccess=Date.now();
+    status('المزامنة تعمل ✅ لا توجد تغييرات جديدة · آخر فحص '+new Date().toLocaleTimeString('ar-GB'));
+    return true;
+   }
+   const replacements={};
+   for(const [key,m] of Object.entries(data.months))replacements[key]=m.entries.slice();
+   for(const c of changes){
+    if(c.kind==='add')replacements[data.active].push(c.entry);
+    else if(c.kind==='update')replacements[c.found.key][c.found.index]=c.entry;
+    else if(c.kind==='remove')replacements[c.found.key][c.found.index]=null;
+   }
+   for(const [key,entries] of Object.entries(replacements)){
+    replacements[key]=entries.filter(x=>x!==null);
+    if(!validEntries({...data.months[key],entries:replacements[key]}))
+     throw Error('المطابقة الحسابية فشلت للدورة '+key+'؛ لم نحفظ أي تغيير');
+   }
+   const originals={};
+   for(const key of Object.keys(replacements)){originals[key]=data.months[key].entries;data.months[key].entries=replacements[key]}
+   if(!save()){
+    for(const key of Object.keys(originals))data.months[key].entries=originals[key];
+    throw Error('تعذر حفظ المزامنة محلياً، لم تُعتمد التغييرات');
+   }
+   render();lastSuccess=Date.now();
+   try{
+    await publishBalances();
+    status('تمت المزامنة ✅ '+changes.length+' تغييرات (إضافة أو تعديل أو إلغاء)؛ لا تكرار للخصم.');
+   }catch(e){status('تم حفظ المصاريف محلياً، لكن تعذر تحديث الأرصدة المشتركة: '+e.message+'؛ اضغط مزامنة الآن.')}
    return true;
   }catch(e){
-   status('تعذرت المزامنة: '+(e.message||'خطأ اتصال')+'. لم تتغير الأرصدة بسبب الخطأ.');
+   status('تعذرت المزامنة: '+(e.message||'خطأ اتصال')+'. راجع البيانات قبل إعادة المحاولة.');
    return false;
   }finally{busy=false;elById('syncNow').disabled=false}
  }
+ async function sourceRow(id){
+  if(!client||!(await owner()))throw Error('لازم تسجيل دخول أحمد أولاً');
+  const {data:r,error}=await client.from('family_expense_entries')
+   .select('id,household_id,envelope_key,amount_pence,cash_pence,card_pence,spent_on,note,card_label,actor_name,deleted_at,updated_at')
+   .eq('household_id',householdId).eq('id',id).single();
+  if(error)throw error;
+  if(r.deleted_at)throw Error('هذه العملية ملغاة مسبقاً');
+  const found=Object.entries(data.months).flatMap(([k,m])=>m.entries.filter(t=>t.familyExpenseId===id).map(t=>({k,m,t})))[0];
+  if(!found)throw Error('العملية غير موجودة في دفتر أحمد. اضغط مزامنة الآن.');
+  if(found.m.closed)throw Error('الدورة مغلقة ولا يمكن تغيير العملية');
+  if(found.t.cardSettled||(found.t.cardAmount>0&&found.t.bankMatched))
+   throw Error('تمت تسوية العملية أو مطابقة كارتها مع البنك؛ لا يمكن تغييرها');
+  return r;
+ }
+ async function mutateCloud(id,kind){
+  if(busy){alert('المزامنة جارية. حاول بعد اكتمالها.');return}
+  try{
+   const r=await sourceRow(id);
+   let values;
+   if(kind==='delete'){
+    if(!confirm('هل تريد إلغاء هذه العملية من سجل المصاريف والأرصدة في البرنامجين؟\nسيبقى أثر الإلغاء في قاعدة البيانات للتدقيق.'))return;
+    values={deleted_at:new Date().toISOString()};
+   }else{
+    const rawNote=prompt('اسم المحل أو وصف المصروف:',r.note);if(rawNote===null)return;
+    const note=rawNote.trim();if(!note||note.length>500)throw Error('الوصف يجب أن يكون من 1 إلى 500 حرف');
+    const keys=data.envs.map(e=>e[0]);
+    const key=prompt('مفتاح الظرف:\n'+data.envs.map(e=>e[0]+' = '+e[1]).join('\n'),r.envelope_key);
+    if(key===null)return;if(!keys.includes(key.trim()))throw Error('الظرف غير موجود');
+    const date=prompt('التاريخ YYYY-MM-DD:',r.spent_on);if(date===null)return;
+    if(!validDate(date.trim()))throw Error('تاريخ غير صحيح');
+    const cashInput=prompt('المدفوع كاش بالجنيه (£):',(r.cash_pence/100).toFixed(2));
+    if(cashInput===null)return;
+    const cardInput=prompt('المدفوع بالكارت بالجنيه (£):',(r.card_pence/100).toFixed(2));
+    if(cardInput===null)return;
+    const cash=parseOptional(cashInput),card=parseOptional(cardInput);
+    if(cash===null||card===null||cash+card<=0)throw Error('مبلغ غير صحيح');
+    const cardLabel=prompt('طريقة الدفع (كارت أحمد / كارت رنين / كارت آيات / نقداً فقط):',r.card_label);
+    if(cardLabel===null)return;
+    if(!['كارت أحمد','كارت رنين','كارت آيات','نقداً فقط'].includes(cardLabel.trim()))
+     throw Error('اختَر طريقة دفع صحيحة');
+    if((card>0&&cardLabel.trim()==='نقداً فقط')||(card===0&&cardLabel.trim()!=='نقداً فقط'))
+     throw Error('طريقة الدفع لا تتطابق مع مبلغ الكارت');
+    if(!confirm('تأكيد تعديل العملية؟\n'+note+' · '+money(cash+card)+'\nتنعكس التغييرات على البرنامجين بعد المزامنة.'))return;
+    values={note,envelope_key:key.trim(),spent_on:date.trim(),cash_pence:cash,card_pence:card,amount_pence:cash+card,card_label:cardLabel.trim()};
+   }
+   const {data:rows,error}=await client.from('family_expense_entries')
+    .update(values).eq('household_id',householdId).eq('id',id)
+    .eq('updated_at',r.updated_at).select('id');
+   if(error)throw error;
+   if(!rows?.length)throw Error('تم تعديل العملية في جهاز آخر قبل الحفظ؛ أعد المحاولة بعد تحديث السجل');
+   const synced=await sync();
+   if(synced)alert(kind==='delete'?'تم إلغاء العملية ومزامنة الدفتر ✅':'تم تعديل العملية ومزامنة الدفتر ✅');
+   else alert('حُفظ التغيير في السحابة، لكن دفتر أحمد لم يتحدث بعد. اضغط «مزامنة الآن»؛ لا تكرر العملية.');
+  }catch(e){alert('لم يكتمل '+(kind==='delete'?'الإلغاء':'التعديل')+': '+(e.message||String(e)))}
+ }
+ window.familyEditExpense=id=>mutateCloud(id,'edit');
+ window.familyDeleteExpense=id=>mutateCloud(id,'delete');
+
  elById('syncNow').addEventListener('click',()=>sync());
  elById('syncSignIn').addEventListener('click',async()=>{
   elById('syncSignIn').disabled=true;
