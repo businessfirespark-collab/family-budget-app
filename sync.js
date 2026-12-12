@@ -209,8 +209,11 @@
      throw Error('اختَر طريقة دفع صحيحة');
     if((card>0&&cardLabel.trim()==='نقداً فقط')||(card===0&&cardLabel.trim()!=='نقداً فقط'))
      throw Error('طريقة الدفع لا تتطابق مع مبلغ الكارت');
-    if(!confirm('تأكيد تعديل العملية؟\n'+note+' · '+money(cash+card)+'\nتنعكس التغييرات على البرنامجين بعد المزامنة.'))return;
-    values={note,envelope_key:key.trim(),spent_on:date.trim(),cash_pence:cash,card_pence:card,amount_pence:cash+card,card_label:cardLabel.trim()};
+    const whoInput=prompt('المصروف باسم منو؟ (أحمد / رنين / آيات / كمولي):',r.actor_name==='غير محدد'?'أحمد':r.actor_name);
+    if(whoInput===null)return;
+    const who=whoInput.trim();if(!['أحمد','رنين','آيات','كمولي'].includes(who))throw Error('اختَر اسماً من أفراد العائلة');
+    if(!confirm('تأكيد تعديل العملية؟\n'+note+' · '+money(cash+card)+'\nباسم '+who+' · تنعكس التغييرات على البرنامجين بعد المزامنة.'))return;
+    values={note,envelope_key:key.trim(),spent_on:date.trim(),cash_pence:cash,card_pence:card,amount_pence:cash+card,card_label:cardLabel.trim(),actor_name:who};
    }
    const {data:rows,error}=await client.from('family_expense_entries')
     .update(values).eq('household_id',householdId).eq('id',id)
