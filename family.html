@@ -133,7 +133,7 @@ async function refresh(){
  if(member.data?.length){const get=await client.from('family_households').select('id,name,owner_id').eq('id',member.data[0].household_id).single();if(get.error)throw get.error;h=get.data;isOwner=false}}
  home=h;owner=isOwner;show('switchToPrivate',!!h&&isOwner);show('setupBox',!h);show('familyBox',!!h);if(!h)return;$('actorName').value=isOwner?'أحمد':'رنين';
  $('homeTitle').textContent=h.name;$('familyRole').textContent=isOwner?'أنت مدير ميزانية العائلة':'أنت عضو في ميزانية العائلة';show('ownerBox',isOwner);
- const [bs,es]=await Promise.all([client.from('family_budget_public').select('budget_data').eq('household_id',h.id).maybeSingle(),client.from('family_expense_entries').select('id,user_id,actor_name,envelope_key,amount_pence,cash_pence,card_pence,spent_on,note,card_label,created_at').eq('household_id',h.id).order('created_at',{ascending:false}).limit(200)]);
+ const [bs,es]=await Promise.all([client.from('family_budget_public').select('budget_data').eq('household_id',h.id).maybeSingle(),client.from('family_expense_entries').select('id,user_id,actor_name,envelope_key,amount_pence,cash_pence,card_pence,spent_on,note,card_label,created_at').eq('household_id',h.id).is('deleted_at',null).order('created_at',{ascending:false}).limit(200)]);
  if(bs.error)throw bs.error;if(es.error)throw es.error;
  baseBudget=cleanJson(bs.data?.budget_data)?bs.data.budget_data:null;expenses=es.data||[];draw();
 }
