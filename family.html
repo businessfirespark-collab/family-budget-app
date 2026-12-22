@@ -133,9 +133,9 @@ async function refresh(){
  if(member.data?.length){const get=await client.from('family_households').select('id,name,owner_id').eq('id',member.data[0].household_id).single();if(get.error)throw get.error;h=get.data;isOwner=false}}
  home=h;owner=isOwner;show('switchToPrivate',!!h&&isOwner);show('setupBox',!h);show('familyBox',!!h);if(!h)return;$('actorName').value=isOwner?'أحمد':'رنين';
  $('homeTitle').textContent=h.name;$('familyRole').textContent=isOwner?'أنت مدير ميزانية العائلة':'أنت عضو في ميزانية العائلة';show('ownerBox',isOwner);
- const [bs,es]=await Promise.all([client.from('family_budget_public').select('budget_data').eq('household_id',h.id).maybeSingle(),client.from('family_expense_entries').select('id,user_id,actor_name,envelope_key,amount_pence,cash_pence,card_pence,spent_on,note,card_label,created_at').eq('household_id',h.id).is('deleted_at',null).order('created_at',{ascending:false}).limit(200)]);
+ const [bs,es]=await Promise.all([client.from('family_budget_public').select('budget_data').eq('household_id',h.id).maybeSingle(),client.from('family_expense_entries').select('id,user_id,actor_name,envelope_key,amount_pence,cash_pence,card_pence,spent_on,note,card_label,created_at').eq('household_id',h.id).is('deleted_at',null).order('spent_on',{ascending:false}).order('created_at',{ascending:false}).limit(200)]);
  if(bs.error)throw bs.error;if(es.error)throw es.error;
- baseBudget=cleanJson(bs.data?.budget_data)?bs.data.budget_data:null;expenses=es.data||[];draw();
+ baseBudget=cleanJson(bs.data?.budget_data)?bs.data.budget_data:null;expenses=(es.data||[]).sort((a,b)=>b.spent_on.localeCompare(a.spent_on)||b.created_at.localeCompare(a.created_at));draw();
 }
 async function act(button,fn){button.disabled=true;try{await fn()}catch(e){handle(e);if(button.id==='record'){const p=$('purchaseFeedback');p.textContent='لم يتم حفظ العملية: '+(e?.message||String(e));p.className='message error';p.scrollIntoView({block:'center',behavior:'smooth'})}}finally{button.disabled=false}}
 $('login').onclick=()=>act($('login'),async()=>{const {error}=await client.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});if(error)throw error;note('تم تسجيل الدخول');await refresh()});
